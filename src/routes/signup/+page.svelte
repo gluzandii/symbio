@@ -62,7 +62,7 @@
 			productDescription,
 			geography
 		});
-		// Handle signup logic here
+
 		alert('Signup submitted! (Demo)');
 	}
 </script>

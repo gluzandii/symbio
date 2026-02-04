@@ -1,7 +1,6 @@
 <script lang="ts">
 	import FeatureCard from '$lib/components/FeatureCard.svelte';
 
-	// Mock authentication state - you can replace this with real auth logic later
 	let isSignedIn = $state(false);
 
 	function toggleAuth() {
@@ -14,7 +13,6 @@
 	<nav class="sticky top-0 z-50 bg-white shadow-md">
 		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 			<div class="flex h-16 items-center justify-between">
-				<!-- Left: Logo/Brand -->
 				<div class="shrink-0">
 					<a href="/" class="text-2xl font-bold text-purple-600">Symbio</a>
 				</div>
@@ -43,6 +41,7 @@
 								Profile
 							</a>
 						</div>
+
 						<!-- Demo: Logout button -->
 						<button
 							onclick={toggleAuth}
