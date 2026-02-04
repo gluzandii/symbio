@@ -1,10 +1,19 @@
 <script lang="ts">
 	import FeatureCard from '$lib/components/FeatureCard.svelte';
+	import { submitLogout } from '$lib/auth/logout';
+	import type { PageData } from './$types';
 
-	let isSignedIn = $state(false);
+	let { data } = $props<{ data: PageData }>();
 
-	function toggleAuth() {
-		isSignedIn = !isSignedIn;
+	// Reactive check for authenticated user
+	let isSignedIn = $derived(data.user !== null);
+
+	async function handleLogout() {
+		try {
+			await submitLogout();
+		} catch (error) {
+			console.error('Logout failed:', error);
+		}
 	}
 </script>
 
@@ -23,9 +32,6 @@
 						<a href="/matches" class="text-gray-700 transition-colors hover:text-purple-600">
 							Matches
 						</a>
-						<a href="/profile" class="text-gray-700 transition-colors hover:text-purple-600">
-							Profile
-						</a>
 					{/if}
 				</div>
 
@@ -37,14 +43,11 @@
 							<a href="/matches" class="text-gray-700 transition-colors hover:text-purple-600">
 								Matches
 							</a>
-							<a href="/profile" class="text-gray-700 transition-colors hover:text-purple-600">
-								Profile
-							</a>
 						</div>
 
-						<!-- Demo: Logout button -->
+						<!-- Logout button -->
 						<button
-							onclick={toggleAuth}
+							onclick={handleLogout}
 							class="rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-300"
 						>
 							Sign Out
@@ -79,18 +82,27 @@
 				through strategic collaboration without competing.
 			</p>
 			{#if isSignedIn}
-				<div class="mt-10 flex justify-center gap-4">
+				<div class="mt-10 flex justify-center">
 					<a
 						href="/matches"
 						class="rounded-lg bg-purple-600 px-8 py-4 text-lg font-semibold text-white shadow-lg transition-colors hover:bg-purple-700"
 					>
 						View Matches
 					</a>
+				</div>
+			{:else}
+				<div class="mt-10 flex justify-center gap-4">
 					<a
-						href="/profile"
+						href="/signup"
+						class="rounded-lg bg-purple-600 px-8 py-4 text-lg font-semibold text-white shadow-lg transition-colors hover:bg-purple-700"
+					>
+						Get Started
+					</a>
+					<a
+						href="/login"
 						class="rounded-lg border-2 border-purple-600 px-8 py-4 text-lg font-semibold text-purple-600 transition-colors hover:bg-purple-50"
 					>
-						My Profile
+						Sign In
 					</a>
 				</div>
 			{/if}
