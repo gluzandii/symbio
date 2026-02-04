@@ -47,7 +47,7 @@ RULES:
 4. Prefer evidence in this priority order:
    (1) Ideal Customer Profile (ICP)
    (2) Product Description
-   (3) Website Text
+   (3) Geography and Company Size hints
 5. If evidence is weak, choose the closest value.
 6. NEVER rank companies or suggest partners.
 7. NEVER include fields not explicitly requested.
@@ -68,28 +68,45 @@ PRODUCT DESCRIPTION:
 IDEAL CUSTOMER PROFILE (ICP):
 <<<${idealCustomerProfile ?? ''}>>>
 
-CAC REDUCTION INTENT (for reference only):
-<<<${Array.isArray((idealCustomerProfile as any)?.cacIntent) ? (idealCustomerProfile as any).cacIntent.join(', ') : ''}>>>
+GEOGRAPHY & AUDIENCE SIZE:
+- Geography: ${geography ?? 'Not specified'}
+- Audience Size: ${audienceSize ?? 'Not specified'}
 
 TASK:
 Classify the startup into the schema below.
 
 ALLOWED VALUES:
 
-product_function:
-- consumable
-- tool
-- service
-- accessory
-- infrastructure
+productFunction (required):
+- consumable (physical products consumed/used up)
+- tool (software or equipment used repeatedly)
+- service (labor/expertise delivered)
+- accessory (complementary physical product)
+- infrastructure (foundational technology/platform)
 
-lifecycle_stage:
-- pre_setup
-- setup
-- operation
-- consumption
-- compliance
-- scaling
+lifecycleStage (required):
+- pre_setup (discovery/validation phase)
+- setup (initial implementation/onboarding)
+- operation (day-to-day usage)
+- consumption (using up resources)
+- compliance (regulatory/governance needs)
+- scaling (growth/expansion phase)
+
+audienceSegment (required):
+Examples: coffee_drinkers, tech_enthusiasts, fitness_enthusiasts, entrepreneurs, remote_workers, students, small_business_owners, health_conscious, software_developers, gym_members, etc.
+(Use specific, descriptive segments from the ICP)
+
+productCategory (required):
+Examples: coffee_beans, payroll, crm_software, fitness_equipment, project_management, accounting, marketing_automation, etc.
+(Be specific and match the product type)
+
+usageContext (required):
+Examples: employee_onboarding, daily_operations, quarterly_planning, annual_strategy, customer_discovery, customer_engagement, sales_enablement, team_collaboration, etc.
+(Should reflect when/how the product is used)
+
+cacIntent (required - array):
+Select from: marketing_distribution, sales_trust, customer_retention, product_integration, brand_association
+(These represent partnership/growth intents)
 
 OUTPUT SCHEMA:
 Return JSON with exactly these keys (camelCase):
@@ -98,11 +115,13 @@ Return JSON with exactly these keys (camelCase):
 - productCategory
 - lifecycleStage
 - usageContext
+- cacIntent (array of strings)
 
 IMPORTANT:
 - Output must be JSON only (no surrounding text).
 - Use only the allowed enum values above.
 - If a field cannot be confidently inferred, choose the closest value based on evidence priority.
+- cacIntent must be an array with 1-3 items from the allowed list.
 - Do not add extra keys.
 `,
 		});

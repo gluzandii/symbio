@@ -17,6 +17,8 @@ model Company {
   id        String   @id
   createdAt DateTime @default(now())
 
+  companyName String // Name of the company
+
   productDescription String // Founder provided one-liner
 
   // 2. CONTEXT PROFILE (USED FOR RANKING)

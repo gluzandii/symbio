@@ -28,9 +28,10 @@ export async function POST({ request, cookies }: RequestEvent) {
 	let authUserId: string | null = null;
 
 	try {
-		const { email, password, structuredCompanyData } = await request.json() as {
+		const { email, password, companyName, structuredCompanyData } = await request.json() as {
 			email: string;
 			password: string;
+			companyName: string;
 			structuredCompanyData: StructuredCompanyData;
 		};
 
@@ -56,6 +57,7 @@ export async function POST({ request, cookies }: RequestEvent) {
 			return tx.company.create({
 				data: {
 					id: authUserId!,
+					companyName: companyName,
 					productDescription: structuredCompanyData.productDescription,
 					audienceSegment: structuredCompanyData.audienceSegment,
 					productFunction: structuredCompanyData.productFunction,

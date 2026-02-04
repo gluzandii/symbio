@@ -2,6 +2,7 @@
 CREATE TABLE "Company" (
     "id" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "companyName" TEXT NOT NULL,
     "productDescription" TEXT NOT NULL,
     "audienceSegment" TEXT NOT NULL,
     "productFunction" TEXT NOT NULL,

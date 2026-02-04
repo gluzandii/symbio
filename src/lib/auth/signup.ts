@@ -56,6 +56,7 @@ export async function submitSignup(data: {
 			body: JSON.stringify({
 				email: data.email,
 				password: data.password,
+				companyName: data.companyName,
 				structuredCompanyData: dataToSend,
 			}),
 		});
