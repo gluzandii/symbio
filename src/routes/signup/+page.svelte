@@ -3,6 +3,9 @@
 	import { cubicOut } from 'svelte/easing';
 
 	// Form state
+	let email = $state('');
+	let password = $state('');
+	let confirmPassword = $state('');
 	let companyName = $state('');
 	let idealCustomerProfile = $state('');
 	let websiteUrl = $state('');
@@ -11,16 +14,24 @@
 	let geography = $state('');
 
 	let currentStep = $state(1);
-	const totalSteps = 3;
+	const totalSteps = 4;
 
 	// Validation function to check if current step is complete
 	function isStepValid(step: number): boolean {
 		switch (step) {
 			case 1:
-				return companyName.trim() !== '' && websiteUrl.trim() !== '' && geography.trim() !== '';
+				return (
+					email.trim() !== '' &&
+					password.trim() !== '' &&
+					confirmPassword.trim() !== '' &&
+					password === confirmPassword &&
+					password.length >= 8
+				);
 			case 2:
-				return productDescription.trim() !== '';
+				return companyName.trim() !== '' && websiteUrl.trim() !== '' && geography.trim() !== '';
 			case 3:
+				return productDescription.trim() !== '';
+			case 4:
 				return idealCustomerProfile.trim() !== '' && audienceSize !== '';
 			default:
 				return false;
@@ -42,6 +53,8 @@
 	function handleSubmit(e: Event) {
 		e.preventDefault();
 		console.log({
+			email,
+			password,
 			companyName,
 			idealCustomerProfile,
 			websiteUrl,
@@ -108,6 +121,65 @@
 			>
 				{#if currentStep === 1}
 					<div in:fly={{ x: -20, duration: 400, easing: cubicOut }} out:fly={{ x: 20, duration: 400 }}>
+						<h2 class="mb-6 text-2xl font-bold text-gray-900">Create Your Account</h2>
+
+						<div class="space-y-6">
+							<!-- Email -->
+							<div>
+								<label for="email" class="block text-sm font-medium text-gray-700">
+									Email Address <span class="text-red-500">*</span>
+								</label>
+								<input
+									type="email"
+									id="email"
+									bind:value={email}
+									required
+									class="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+									placeholder="you@company.com"
+								/>
+							</div>
+
+							<!-- Password -->
+							<div>
+								<label for="password" class="block text-sm font-medium text-gray-700">
+									Password <span class="text-red-500">*</span>
+								</label>
+								<p class="mt-1 text-xs text-gray-500">
+									Must be at least 8 characters long
+								</p>
+								<input
+									type="password"
+									id="password"
+									bind:value={password}
+									required
+									minlength="8"
+									class="mt-2 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+									placeholder="••••••••"
+								/>
+							</div>
+
+							<!-- Confirm Password -->
+							<div>
+								<label for="confirmPassword" class="block text-sm font-medium text-gray-700">
+									Confirm Password <span class="text-red-500">*</span>
+								</label>
+								<input
+									type="password"
+									id="confirmPassword"
+									bind:value={confirmPassword}
+									required
+									minlength="8"
+									class="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+									placeholder="••••••••"
+								/>
+								{#if confirmPassword && password !== confirmPassword}
+									<p class="mt-1 text-xs text-red-500">Passwords do not match</p>
+								{/if}
+							</div>
+						</div>
+					</div>
+				{:else if currentStep === 2}
+					<div in:fly={{ x: -20, duration: 400, easing: cubicOut }} out:fly={{ x: 20, duration: 400 }}>
 						<h2 class="mb-6 text-2xl font-bold text-gray-900">Company Information</h2>
 
 						<div class="space-y-6">
@@ -161,7 +233,7 @@
 							</div>
 						</div>
 					</div>
-				{:else if currentStep === 2}
+				{:else if currentStep === 3}
 					<div in:fly={{ x: -20, duration: 400, easing: cubicOut }} out:fly={{ x: 20, duration: 400 }}>
 						<h2 class="mb-6 text-2xl font-bold text-gray-900">Your Product</h2>
 
@@ -185,7 +257,7 @@
 							</div>
 						</div>
 					</div>
-				{:else if currentStep === 3}
+				{:else if currentStep === 4}
 					<div in:fly={{ x: -20, duration: 400, easing: cubicOut }} out:fly={{ x: 20, duration: 400 }}>
 						<h2 class="mb-6 text-2xl font-bold text-gray-900">Your Audience</h2>
 
@@ -277,7 +349,7 @@
 		<div class="mt-8 text-center text-sm text-gray-600" in:fade={{ duration: 600, delay: 500 }}>
 			<p>
 				Already have an account?
-				<a href="/" class="font-medium text-purple-600 hover:text-purple-700">Sign in</a>
+				<a href="/login" class="font-medium text-purple-600 hover:text-purple-700">Sign in</a>
 			</p>
 		</div>
 	</main>

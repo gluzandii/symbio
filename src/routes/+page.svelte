@@ -51,12 +51,12 @@
 							Sign Out
 						</button>
 					{:else}
-						<button
-							onclick={toggleAuth}
+						<a
+							href="/login"
 							class="rounded-md border border-purple-600 px-4 py-2 text-sm font-medium text-purple-600 transition-colors hover:bg-purple-50"
 						>
 							Login
-						</button>
+						</a>
 						<a
 							href="/signup"
 							class="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
