@@ -8,41 +8,64 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------
+// CORE TABLE: COMPANY
+// ---------------------------------------------------------
 model Company {
-  // CRITICAL: We don't use @default(uuid()) anymore.
-  // We manually set this ID to match Supabase Auth ID during signup.
+  // 1. IDENTITY & TRACEABILITY
+  // We use the Auth ID manually, so no @default(uuid())
   id        String   @id
   createdAt DateTime @default(now())
 
-  // User Inputs
-  email                String @unique
-  name                 String @unique
-  productDescription   String
-  websiteUrl           String @unique
-  geography            String
-  idealCustomerProfile String
-  audienceSize         Int
+  websiteUrl         String
+  productDescription String // Founder provided one-liner
 
-  // AI Fields (Hidden)
-  // industry      String
-  // businessModel String
-  // productType   String
-  // minAge        Int    @default(18)
-  // maxAge        Int    @default(100)
+  // 2. CONTEXT PROFILE (USED FOR RANKING)
+  // WHO (Audience)
+  audienceSegment String // e.g. "coffee_drinkers"
 
-  matchStatus String @default("IDLE")
+  // WHAT (Product Role)
+  productFunction String // "consumable", "tool", "service"
+  productCategory String // "coffee_beans", "payroll"
 
-  matchesAsA Match[] @relation("MatchesAsA") // When i wanted to find matches the other companies that matched
-  matchesAsB Match[] @relation("MatchesAsB") // When other companies matched and i was matched
+  // WHEN (Lifecycle)
+  lifecycleStage String // "setup", "operation", "scaling"
+
+  // WHERE / HOW (Situation)
+  usageContext String // "employee_onboarding"
+
+  // WHY (Optimization Objective) - Array of strings
+  cacIntent String[] // ["marketing_distribution", "sales_trust"]
+
+  // 3. CONSTRAINTS & SCOPE
+  companySizeBand String // "smb", "enterprise"
+  geography       String // "global", "india"
+
+  // Array of competitors/categories to avoid
+  exclusions String[]
+
+  // 4. SYSTEM STATE (For UI Loading)
+  matchStatus String @default("IDLE") // "IDLE" | "PROCESSING" | "COMPLETED"
+
+  // 5. RELATIONS
+  matchesAsA Match[] @relation("MatchesAsA")
+  matchesAsB Match[] @relation("MatchesAsB")
+
+  // Optional: naming the table 'companies' in DB
 }
 
+// ---------------------------------------------------------
+// MATCH TABLE (Keeps track of scores)
+// ---------------------------------------------------------
 model Match {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
 
+  // The Score (0-100) based on your Context Profile overlaps
   score  Int
   reason String
 
+  // Relations
   companyAId String
   companyA   Company @relation("MatchesAsA", fields: [companyAId], references: [id])
 

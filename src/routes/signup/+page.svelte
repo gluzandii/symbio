@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { fly, fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import type { ActionData } from './$types';
+	import { submitSignup } from '$lib/auth/signup';
+
+	// Form action result
+	let { form } = $props<{ form?: ActionData }>();
 
 	// Form state
 	let email = $state('');
@@ -12,9 +17,16 @@
 	let audienceSize = $state('');
 	let productDescription = $state('');
 	let geography = $state('');
+	let isSubmitting = $state(false);
 
 	let currentStep = $state(1);
 	const totalSteps = 4;
+
+	// Email validation helper
+	function isValidEmail(email: string): boolean {
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		return emailRegex.test(email.trim());
+	}
 
 	// Validation function to check if current step is complete
 	function isStepValid(step: number): boolean {
@@ -22,6 +34,7 @@
 			case 1:
 				return (
 					email.trim() !== '' &&
+					isValidEmail(email) &&
 					password.trim() !== '' &&
 					confirmPassword.trim() !== '' &&
 					password === confirmPassword &&
@@ -50,21 +63,40 @@
 		}
 	}
 
-	function handleSubmit(e: Event) {
+	async function handleSubmit(e: Event) {
 		e.preventDefault();
-		console.log({
-			email,
-			password,
-			companyName,
-			idealCustomerProfile,
-			websiteUrl,
-			audienceSize,
-			productDescription,
-			geography
-		});
+		if (!isStepValid(currentStep)) {
+			return;
+		}
 
-		alert('Signup submitted! (Demo)');
+		isSubmitting = true;
+
+		try {
+			await submitSignup({
+				email,
+				password,
+				companyName,
+				websiteUrl,
+				geography,
+				productDescription,
+				idealCustomerProfile,
+				audienceSize
+			});
+			// Redirect happens in submitSignup function
+		} catch (error) {
+			console.error('Signup error:', error);
+			const errorMessage = error instanceof Error ? error.message : 'An error occurred during signup';
+			form = { error: errorMessage };
+			isSubmitting = false;
+		}
 	}
+
+	// Reset submitting state when form error occurs
+	$effect(() => {
+		if (form?.error) {
+			isSubmitting = false;
+		}
+	});
 </script>
 
 <div class="min-h-screen bg-linear-to-br from-purple-50 to-blue-50">
@@ -115,6 +147,16 @@
 
 		<!-- Form -->
 		<form onsubmit={handleSubmit} class="space-y-6">
+			<!-- Error Message -->
+			{#if form?.error}
+				<div
+					class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-800"
+					in:fade={{ duration: 300 }}
+				>
+					<p class="text-sm font-medium">{form.error}</p>
+				</div>
+			{/if}
+
 			<div
 				class="rounded-2xl bg-white p-8 shadow-xl transition-all duration-300"
 				in:fly={{ y: 20, duration: 500, delay: 300, easing: cubicOut }}
@@ -132,11 +174,15 @@
 								<input
 									type="email"
 									id="email"
+									name="email"
 									bind:value={email}
 									required
 									class="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
 									placeholder="you@company.com"
 								/>
+								{#if email && !isValidEmail(email)}
+									<p class="mt-1 text-xs text-red-500">Please enter a valid email address</p>
+								{/if}
 							</div>
 
 							<!-- Password -->
@@ -150,6 +196,7 @@
 								<input
 									type="password"
 									id="password"
+									name="password"
 									bind:value={password}
 									required
 									minlength="8"
@@ -166,6 +213,7 @@
 								<input
 									type="password"
 									id="confirmPassword"
+									name="confirmPassword"
 									bind:value={confirmPassword}
 									required
 									minlength="8"
@@ -191,6 +239,7 @@
 								<input
 									type="text"
 									id="companyName"
+									name="companyName"
 									bind:value={companyName}
 									required
 									class="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -209,6 +258,7 @@
 								<input
 									type="url"
 									id="websiteUrl"
+									name="websiteUrl"
 									bind:value={websiteUrl}
 									required
 									class="mt-2 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -225,6 +275,7 @@
 								<input
 									type="text"
 									id="geography"
+									name="geography"
 									bind:value={geography}
 									required
 									class="mt-2 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -248,6 +299,7 @@
 								</p>
 								<textarea
 									id="productDescription"
+									name="productDescription"
 									bind:value={productDescription}
 									required
 									rows="6"
@@ -272,6 +324,7 @@
 								</p>
 								<textarea
 									id="idealCustomerProfile"
+									name="idealCustomerProfile"
 									bind:value={idealCustomerProfile}
 									required
 									rows="6"
@@ -290,6 +343,7 @@
 								</p>
 								<select
 									id="audienceSize"
+									name="audienceSize"
 									bind:value={audienceSize}
 									required
 									class="mt-2 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -336,10 +390,10 @@
 				{:else}
 					<button
 						type="submit"
-						disabled={!isStepValid(currentStep)}
+						disabled={!isStepValid(currentStep) || isSubmitting}
 						class="rounded-lg bg-purple-600 px-8 py-3 text-base font-semibold text-white shadow-lg transition-all hover:bg-purple-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-purple-600 disabled:hover:shadow-lg"
 					>
-						Complete Signup
+						{isSubmitting ? 'Creating Account...' : 'Complete Signup'}
 					</button>
 				{/if}
 			</div>

@@ -2,13 +2,17 @@
 CREATE TABLE "Company" (
     "id" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "email" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "productDescription" TEXT NOT NULL,
     "websiteUrl" TEXT NOT NULL,
+    "productDescription" TEXT NOT NULL,
+    "audienceSegment" TEXT NOT NULL,
+    "productFunction" TEXT NOT NULL,
+    "productCategory" TEXT NOT NULL,
+    "lifecycleStage" TEXT NOT NULL,
+    "usageContext" TEXT NOT NULL,
+    "cacIntent" TEXT[],
+    "companySizeBand" TEXT NOT NULL,
     "geography" TEXT NOT NULL,
-    "idealCustomerProfile" TEXT NOT NULL,
-    "audienceSize" INTEGER NOT NULL,
+    "exclusions" TEXT[],
     "matchStatus" TEXT NOT NULL DEFAULT 'IDLE',
 
     CONSTRAINT "Company_pkey" PRIMARY KEY ("id")
@@ -25,15 +29,6 @@ CREATE TABLE "Match" (
 
     CONSTRAINT "Match_pkey" PRIMARY KEY ("id")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "Company_email_key" ON "Company"("email");
-
--- CreateIndex
-CREATE UNIQUE INDEX "Company_name_key" ON "Company"("name");
-
--- CreateIndex
-CREATE UNIQUE INDEX "Company_websiteUrl_key" ON "Company"("websiteUrl");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Match_companyAId_companyBId_key" ON "Match"("companyAId", "companyBId");
