@@ -1,0 +1,55 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Company {
+  // CRITICAL: We don't use @default(uuid()) anymore.
+  // We manually set this ID to match Supabase Auth ID during signup.
+  id        String   @id
+  createdAt DateTime @default(now())
+
+  // User Inputs
+  email                String @unique
+  name                 String @unique
+  productDescription   String
+  websiteUrl           String @unique
+  geography            String
+  idealCustomerProfile String
+  audienceSize         Int
+
+  // AI Fields (Hidden)
+  // industry      String
+  // businessModel String
+  // productType   String
+  // minAge        Int    @default(18)
+  // maxAge        Int    @default(100)
+
+  matchStatus String @default("IDLE")
+
+  matchesAsA Match[] @relation("MatchesAsA") // When i wanted to find matches the other companies that matched
+  matchesAsB Match[] @relation("MatchesAsB") // When other companies matched and i was matched
+}
+
+model Match {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  score  Int
+  reason String
+
+  companyAId String
+  companyA   Company @relation("MatchesAsA", fields: [companyAId], references: [id])
+
+  companyBId String
+  companyB   Company @relation("MatchesAsB", fields: [companyBId], references: [id])
+
+  @@unique([companyAId, companyBId])
+}
