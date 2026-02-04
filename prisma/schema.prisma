@@ -39,6 +39,8 @@ model Company {
   // 3. CONSTRAINTS & SCOPE
   companySizeBand String // "smb", "enterprise"
   geography       String // "global", "india"
+  audienceSizeMin Int // Minimum audience size
+  audienceSizeMax Int // Maximum audience size
 
   // Array of competitors/categories to avoid
   exclusions String[]

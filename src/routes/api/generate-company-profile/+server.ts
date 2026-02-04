@@ -20,6 +20,8 @@ const companyProfileSchema = z.object({
 	cacIntent: z.array(z.string()).describe('Partnership intents: ["marketing_distribution", "sales_trust", "customer_retention", "product_integration", "brand_association"]'),
 	companySizeBand: z.string().describe('Target company size: "smb" (small-medium business) or "enterprise"'),
 	geography: z.string().describe('Geographic region or market'),
+	audienceSizeMin: z.number().describe('Minimum audience size from the selected range'),
+	audienceSizeMax: z.number().describe('Maximum audience size from the selected range'),
 	exclusions: z.array(z.string()).describe('Competitor types or categories to avoid partnering with'),
 });
 

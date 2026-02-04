@@ -8,6 +8,16 @@ export async function submitSignup(data: {
 	audienceSize: string;
 }) {
 	try {
+		// Convert audience size range to min/max values
+		const audienceSizeMap: Record<string, { min: number; max: number }> = {
+			'0-1000': { min: 0, max: 1000 },
+			'1000-10000': { min: 1000, max: 10000 },
+			'10000-50000': { min: 10000, max: 50000 },
+			'50000-100000': { min: 50000, max: 100000 },
+			'100000+': { min: 100000, max: 999999999 }
+		};
+		const audienceSizeRange = audienceSizeMap[data.audienceSize] || { min: 0, max: 0 };
+
 		// 1. Send user input to AI to generate structured company data
 		const aiResponse = await fetch('/api/generate-company-profile', {
 			method: 'POST',
@@ -30,6 +40,13 @@ export async function submitSignup(data: {
 
 		const structuredCompanyData = await aiResponse.json();
 
+		// Add the parsed audience size to the structured data
+		const dataToSend = {
+			...structuredCompanyData,
+			audienceSizeMin: audienceSizeRange.min,
+			audienceSizeMax: audienceSizeRange.max,
+		};
+
 		// 2. Create auth user and company record in a transaction
 		const response = await fetch('/api/signup-transaction', {
 			method: 'POST',
@@ -39,7 +56,7 @@ export async function submitSignup(data: {
 			body: JSON.stringify({
 				email: data.email,
 				password: data.password,
-				structuredCompanyData,
+				structuredCompanyData: dataToSend,
 			}),
 		});
 

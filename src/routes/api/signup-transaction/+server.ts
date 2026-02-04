@@ -13,6 +13,8 @@ interface StructuredCompanyData {
 	cacIntent: string[];
 	companySizeBand: string;
 	geography: string;
+	audienceSizeMin: number;
+	audienceSizeMax: number;
 	exclusions: string[];
 }
 
@@ -63,6 +65,8 @@ export async function POST({ request, cookies }: RequestEvent) {
 					cacIntent: structuredCompanyData.cacIntent,
 					companySizeBand: structuredCompanyData.companySizeBand,
 					geography: structuredCompanyData.geography,
+					audienceSizeMin: structuredCompanyData.audienceSizeMin,
+					audienceSizeMax: structuredCompanyData.audienceSizeMax,
 					exclusions: structuredCompanyData.exclusions,
 				}
 			});
