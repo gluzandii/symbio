@@ -2,7 +2,6 @@ export async function submitSignup(data: {
 	email: string;
 	password: string;
 	companyName: string;
-	websiteUrl: string;
 	geography: string;
 	productDescription: string;
 	idealCustomerProfile: string;
@@ -17,7 +16,6 @@ export async function submitSignup(data: {
 			},
 			body: JSON.stringify({
 				companyName: data.companyName,
-				websiteUrl: data.websiteUrl,
 				geography: data.geography,
 				productDescription: data.productDescription,
 				idealCustomerProfile: data.idealCustomerProfile,
@@ -53,8 +51,12 @@ export async function submitSignup(data: {
 		const result = await response.json();
 		console.log('Signup completed:', result);
 
-		// 3. Redirect to success page
-		window.location.href = '/login?signup=success';
+		// 3. Redirect to home page (user is now logged in)
+		if (result.autoLogin) {
+			window.location.href = '/?signup=success';
+		} else {
+			window.location.href = '/login?signup=success';
+		}
 
 		return { success: true };
 	} catch (error) {

@@ -1,19 +1,46 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { submitLogin } from '$lib/auth/login';
+	import { onMount } from 'svelte';
 
 	// Form state
 	let email = $state('');
 	let password = $state('');
+	let isSubmitting = $state(false);
+	let errorMessage = $state('');
+	let successMessage = $state('');
 
-	function handleSubmit(e: Event) {
+	// Check for signup success message
+	onMount(() => {
+		const params = new URLSearchParams(window.location.search);
+		if (params.get('signup') === 'success') {
+			successMessage = 'Account created successfully! Please sign in.';
+		}
+	});
+
+	async function handleSubmit(e: Event) {
 		e.preventDefault();
-		console.log({
-			email,
-			password,
-		});
-		// Handle login logic here
-		alert('Login submitted! (Demo)');
+
+		if (!email.trim() || !password.trim()) {
+			errorMessage = 'Please enter both email and password';
+			return;
+		}
+
+		isSubmitting = true;
+		errorMessage = '';
+
+		try {
+			await submitLogin({
+				email: email.trim(),
+				password
+			});
+			// Redirect happens in submitLogin function
+		} catch (error) {
+			console.error('Login error:', error);
+			errorMessage = error instanceof Error ? error.message : 'Failed to sign in';
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -56,6 +83,20 @@
 			in:fly={{ y: 20, duration: 500, delay: 300, easing: cubicOut }}
 		>
 			<div class="space-y-6">
+				<!-- Success Message -->
+				{#if successMessage}
+					<div class="rounded-lg bg-green-50 p-4 text-sm text-green-800 border border-green-200" in:fade>
+						{successMessage}
+					</div>
+				{/if}
+
+				<!-- Error Message -->
+				{#if errorMessage}
+					<div class="rounded-lg bg-red-50 p-4 text-sm text-red-800 border border-red-200" in:fade>
+						{errorMessage}
+					</div>
+				{/if}
+
 				<!-- Email -->
 				<div>
 					<label for="email" class="block text-sm font-medium text-gray-700">
@@ -88,9 +129,10 @@
 
 				<button
 					type="submit"
-					class="w-full rounded-lg bg-purple-600 px-8 py-3 text-base font-semibold text-white shadow-lg transition-all hover:bg-purple-700 hover:shadow-xl"
+					disabled={isSubmitting}
+					class="w-full rounded-lg bg-purple-600 px-8 py-3 text-base font-semibold text-white shadow-lg transition-all hover:bg-purple-700 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
 				>
-					Sign In
+					{isSubmitting ? 'Signing In...' : 'Sign In'}
 				</button>
 			</div>
 		</form>

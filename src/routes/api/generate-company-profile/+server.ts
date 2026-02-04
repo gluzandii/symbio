@@ -11,7 +11,6 @@ const openai = createOpenAI({
 
 // Define the schema for the company profile that matches Prisma schema
 const companyProfileSchema = z.object({
-	websiteUrl: z.string().describe('The company website URL'),
 	productDescription: z.string().describe('Detailed description of the product or service'),
 	audienceSegment: z.string().describe('Primary audience segment (e.g., "coffee_drinkers", "tech_enthusiasts", "fitness_enthusiasts")'),
 	productFunction: z.string().describe('Product function type: "consumable", "tool", or "service"'),
@@ -26,7 +25,7 @@ const companyProfileSchema = z.object({
 
 export async function POST({ request }: RequestEvent) {
 	try {
-		const { companyName, websiteUrl, geography, productDescription, idealCustomerProfile, audienceSize } = await request.json();
+		const { companyName,  geography, productDescription, idealCustomerProfile, audienceSize } = await request.json();
 
 		// Use OpenAI to generate structured company profile
 		const { output } = await generateText({
@@ -56,7 +55,6 @@ Invalid output will be discarded.
 
 INPUTS:
 - companyName: ${companyName ?? ''}
-- websiteUrl: ${websiteUrl ?? ''}
 - geography: ${geography ?? ''}
 - productDescription: ${productDescription ?? ''}
 - idealCustomerProfile: ${idealCustomerProfile ?? ''}

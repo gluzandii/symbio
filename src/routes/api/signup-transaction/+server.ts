@@ -3,8 +3,25 @@ import { prisma } from '$lib/server/prisma';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public';
 
-export async function POST({ request }: RequestEvent) {
-	const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
+interface StructuredCompanyData {
+	productDescription: string;
+	audienceSegment: string;
+	productFunction: string;
+	productCategory: string;
+	lifecycleStage: string;
+	usageContext: string;
+	cacIntent: string[];
+	companySizeBand: string;
+	geography: string;
+	exclusions: string[];
+}
+
+export async function POST({ request, cookies }: RequestEvent) {
+	const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
+		auth: {
+			flowType: 'pkce'
+		}
+	});
 
 	let authUserId: string | null = null;
 
@@ -12,7 +29,7 @@ export async function POST({ request }: RequestEvent) {
 		const { email, password, structuredCompanyData } = await request.json() as {
 			email: string;
 			password: string;
-			structuredCompanyData: any;
+			structuredCompanyData: StructuredCompanyData;
 		};
 
 		// Step 1: Create user in Supabase Auth
@@ -37,7 +54,6 @@ export async function POST({ request }: RequestEvent) {
 			return tx.company.create({
 				data: {
 					id: authUserId!,
-					websiteUrl: structuredCompanyData.websiteUrl,
 					productDescription: structuredCompanyData.productDescription,
 					audienceSegment: structuredCompanyData.audienceSegment,
 					productFunction: structuredCompanyData.productFunction,
@@ -48,12 +64,29 @@ export async function POST({ request }: RequestEvent) {
 					companySizeBand: structuredCompanyData.companySizeBand,
 					geography: structuredCompanyData.geography,
 					exclusions: structuredCompanyData.exclusions,
-					matchStatus: 'IDLE'
 				}
 			});
 		});
 
-		return json({ success: true, company }, { status: 201 });
+		// Step 3: Set up session cookies for auto-login
+		if (authData.session) {
+			cookies.set('sb-access-token', authData.session.access_token, {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'lax',
+				secure: process.env.NODE_ENV === 'production',
+				maxAge: 60 * 60 * 24 * 7 // 7 days
+			});
+			cookies.set('sb-refresh-token', authData.session.refresh_token, {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'lax',
+				secure: process.env.NODE_ENV === 'production',
+				maxAge: 60 * 60 * 24 * 30 // 30 days
+			});
+		}
+
+		return json({ success: true, company, autoLogin: true }, { status: 201 });
 
 	} catch (error) {
 		console.error('Signup transaction error:', error);

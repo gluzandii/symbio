@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { fly, fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import type { ActionData } from './$types';
 	import { submitSignup } from '$lib/auth/signup';
-
-	// Form action result
-	let { form } = $props<{ form?: ActionData }>();
 
 	// Form state
 	let email = $state('');
@@ -13,11 +9,11 @@
 	let confirmPassword = $state('');
 	let companyName = $state('');
 	let idealCustomerProfile = $state('');
-	let websiteUrl = $state('');
 	let audienceSize = $state('');
 	let productDescription = $state('');
 	let geography = $state('');
 	let isSubmitting = $state(false);
+	let errorMessage = $state<string | null>(null);
 
 	let currentStep = $state(1);
 	const totalSteps = 4;
@@ -41,7 +37,7 @@
 					password.length >= 8
 				);
 			case 2:
-				return companyName.trim() !== '' && websiteUrl.trim() !== '' && geography.trim() !== '';
+				return companyName.trim() !== '' && geography.trim() !== '';
 			case 3:
 				return productDescription.trim() !== '';
 			case 4:
@@ -70,13 +66,13 @@
 		}
 
 		isSubmitting = true;
+		errorMessage = null;
 
 		try {
 			await submitSignup({
 				email,
 				password,
 				companyName,
-				websiteUrl,
 				geography,
 				productDescription,
 				idealCustomerProfile,
@@ -85,18 +81,10 @@
 			// Redirect happens in submitSignup function
 		} catch (error) {
 			console.error('Signup error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'An error occurred during signup';
-			form = { error: errorMessage };
+			errorMessage = error instanceof Error ? error.message : 'An error occurred during signup';
 			isSubmitting = false;
 		}
 	}
-
-	// Reset submitting state when form error occurs
-	$effect(() => {
-		if (form?.error) {
-			isSubmitting = false;
-		}
-	});
 </script>
 
 <div class="min-h-screen bg-linear-to-br from-purple-50 to-blue-50">
@@ -148,12 +136,12 @@
 		<!-- Form -->
 		<form onsubmit={handleSubmit} class="space-y-6">
 			<!-- Error Message -->
-			{#if form?.error}
+			{#if errorMessage}
 				<div
-					class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-800"
+					class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"
 					in:fade={{ duration: 300 }}
 				>
-					<p class="text-sm font-medium">{form.error}</p>
+					<p class="text-sm font-medium">{errorMessage}</p>
 				</div>
 			{/if}
 
@@ -244,25 +232,6 @@
 									required
 									class="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
 									placeholder="Acme Inc."
-								/>
-							</div>
-
-							<!-- Website URL -->
-							<div>
-								<label for="websiteUrl" class="block text-sm font-medium text-gray-700">
-									Website URL <span class="text-red-500">*</span>
-								</label>
-								<p class="mt-1 text-xs text-gray-500">
-									We'll scrape your website to better understand your business
-								</p>
-								<input
-									type="url"
-									id="websiteUrl"
-									name="websiteUrl"
-									bind:value={websiteUrl}
-									required
-									class="mt-2 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-									placeholder="https://www.example.com"
 								/>
 							</div>
 
