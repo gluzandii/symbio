@@ -3,7 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import { prisma } from '$lib/server/prisma';
 
 export const load: PageServerLoad = async ({ locals: { safeGetSession }, url }) => {
-    const { session, user } = await safeGetSession();
+    const { user } = await safeGetSession();
 
     // Redirect to login if not authenticated
     if (!user) {

@@ -16,10 +16,10 @@ export interface MatchResult {
 
 export async function GET({ locals: { supabase, safeGetSession } }: RequestEvent) {
     try {
-        // Get session
-        const { session } = await safeGetSession();
+        // Get user
+        const { user } = await safeGetSession();
 
-        if (!session) {
+        if (!user) {
             return json({ error: 'Not authenticated' }, { status: 401 });
         }
 
@@ -48,10 +48,10 @@ export async function GET({ locals: { supabase, safeGetSession } }: RequestEvent
 
 export async function POST({ request, locals: { supabase, safeGetSession } }: RequestEvent) {
     try {
-        // Get session
-        const { session } = await safeGetSession();
+        // Get user
+        const { user } = await safeGetSession();
 
-        if (!session) {
+        if (!user) {
             return json({ error: 'Not authenticated' }, { status: 401 });
         }
 

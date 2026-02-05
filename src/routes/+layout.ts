@@ -3,17 +3,13 @@ import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/publi
 import type { LayoutLoad } from './$types';
 
 export const load: LayoutLoad = async ({ data, depends }) => {
-	depends('supabase:auth');
+    depends('supabase:auth');
 
-	const supabase = createBrowserClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
+    const supabase = createBrowserClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
 
-	const {
-		data: { session },
-	} = await supabase.auth.getSession();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
 
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-
-	return { session, supabase, user };
+    return { session: null, supabase, user };
 };
