@@ -17,7 +17,6 @@ const companyProfileSchema = z.object({
 	productCategory: z.string().describe('Specific product category (e.g., "coffee_beans", "payroll", "crm_software", "fitness_equipment")'),
 	lifecycleStage: z.string().describe('Customer lifecycle stage: "setup", "operation", or "scaling"'),
 	usageContext: z.string().describe('Context where product is used (e.g., "employee_onboarding", "daily_operations", "quarterly_planning")'),
-	cacIntent: z.array(z.string()).describe('Partnership intents: ["marketing_distribution", "sales_trust", "customer_retention", "product_integration", "brand_association"]'),
 	companySizeBand: z.string().describe('Target company size: "smb" (small-medium business) or "enterprise"'),
 	geography: z.string().describe('Geographic region or market'),
 	audienceSizeMin: z.number().describe('Minimum audience size from the selected range'),
@@ -104,10 +103,6 @@ usageContext (required):
 Examples: employee_onboarding, daily_operations, quarterly_planning, annual_strategy, customer_discovery, customer_engagement, sales_enablement, team_collaboration, etc.
 (Should reflect when/how the product is used)
 
-cacIntent (required - array):
-Select from: marketing_distribution, sales_trust, customer_retention, product_integration, brand_association
-(These represent partnership/growth intents)
-
 OUTPUT SCHEMA:
 Return JSON with exactly these keys (camelCase):
 - audienceSegment
@@ -115,13 +110,11 @@ Return JSON with exactly these keys (camelCase):
 - productCategory
 - lifecycleStage
 - usageContext
-- cacIntent (array of strings)
 
 IMPORTANT:
 - Output must be JSON only (no surrounding text).
 - Use only the allowed enum values above.
 - If a field cannot be confidently inferred, choose the closest value based on evidence priority.
-- cacIntent must be an array with 1-3 items from the allowed list.
 - Do not add extra keys.
 `,
 		});

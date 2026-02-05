@@ -32,7 +32,7 @@
 
 	function toggleCacIntent(intent: string) {
 		if (cacIntents.includes(intent)) {
-			cacIntents = cacIntents.filter(i => i !== intent);
+			cacIntents = cacIntents.filter((i) => i !== intent);
 		} else {
 			cacIntents = [...cacIntents, intent];
 		}
@@ -97,7 +97,7 @@
 				productDescription,
 				idealCustomerProfile,
 				audienceSize,
-				cacIntents
+				cacIntent: cacIntents
 			});
 		} catch (error) {
 			console.error('Signup error:', error);
@@ -380,14 +380,14 @@
 
 						<div class="space-y-4">
 							{#each cacIntentOptions as intent}
-								<label class="flex items-center gap-3 cursor-pointer group">
+								<label class="group flex cursor-pointer items-center gap-3">
 									<input
 										type="checkbox"
 										checked={cacIntents.includes(intent)}
 										onchange={() => toggleCacIntent(intent)}
-										class="border-gold-800/40 focus:border-gold-500 focus:ring-gold-600/50 hover:border-gold-700/60 h-5 w-5 rounded accent-gold-600"
+										class="border-gold-800/40 focus:border-gold-500 focus:ring-gold-600/50 hover:border-gold-700/60 accent-gold-600 h-5 w-5 rounded"
 									/>
-									<span class="text-gray-300 group-hover:text-gold-300 transition-colors">
+									<span class="group-hover:text-gold-300 text-gray-300 transition-colors">
 										{intent}
 									</span>
 								</label>
