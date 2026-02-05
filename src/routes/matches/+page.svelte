@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { submitLogout } from '$lib/auth/logout';
 	import type { PageData } from './$types';
+	import { onMount } from 'svelte';
 
 	interface MatchResult {
 		company_id: string;
@@ -21,6 +22,7 @@
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let expandedMatch: string | null = $state(null);
+	let animatedCounts = $state({ qualified: 0, strong: 0, noCompetition: 0 });
 
 	// Redirect to login if not authenticated
 	$effect(() => {
@@ -35,6 +37,38 @@
 			fetchMatches();
 		}
 	});
+
+	// Animate counters when matches load
+	$effect(() => {
+		if (!loading && matches.length > 0) {
+			const qualified = matches.length;
+			const strong = matches.filter((m) => m.final_score >= 0.75).length;
+			const noCompetition = matches.filter((m) => m.r2_competition > 0).length;
+
+			animateCounter('qualified', qualified);
+			animateCounter('strong', strong);
+			animateCounter('noCompetition', noCompetition);
+		}
+	});
+
+	function animateCounter(key: 'qualified' | 'strong' | 'noCompetition', target: number) {
+		const duration = 1500;
+		const steps = 60;
+		const increment = target / steps;
+		let current = 0;
+		let step = 0;
+
+		const timer = setInterval(() => {
+			step++;
+			current = Math.min(Math.round(increment * step), target);
+			animatedCounts[key] = current;
+
+			if (step >= steps || current >= target) {
+				animatedCounts[key] = target;
+				clearInterval(timer);
+			}
+		}, duration / steps);
+	}
 
 	async function fetchMatches() {
 		loading = true;
@@ -65,15 +99,15 @@
 		}
 	}
 
-	function formatScore(score: number): string {
-		return (score * 100).toFixed(1);
+	function getScoreLabel(score: number): string {
+		if (score >= 0.75) return 'Strong fit';
+		if (score >= 0.6) return 'Good fit';
+		if (score >= 0.45) return 'Possible fit';
+		return 'Weak fit';
 	}
 
-	function getScoreColor(score: number): string {
-		if (score >= 0.7) return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-		if (score >= 0.5) return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-		if (score >= 0.3) return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
-		return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+	function getCompetitionLabel(score: number): string {
+		return score > 0 ? 'Clear' : 'High Risk';
 	}
 
 	function toggleExpand(companyId: string) {
@@ -81,158 +115,210 @@
 	}
 </script>
 
-<div class="min-h-screen bg-linear-to-br from-purple-50 to-blue-50 dark:from-gray-950 dark:to-gray-900">
+<div class="relative min-h-screen overflow-hidden bg-black">
+	<!-- Grainy background -->
+	<div class="bg-grain pointer-events-none absolute inset-0 opacity-5"></div>
+
+	<!-- Gold gradient accents -->
+	<div
+		class="from-gold-600 animate-float absolute top-0 right-1/4 h-96 w-96 rounded-full bg-linear-to-br to-transparent opacity-20 blur-3xl"
+	></div>
+	<div
+		class="from-gold-600 animate-float absolute bottom-1/4 left-1/4 h-96 w-96 rounded-full bg-linear-to-br to-transparent opacity-20 blur-3xl"
+		style="animation-delay: 1.5s;"
+	></div>
+
 	<!-- Sticky Navbar -->
-	<nav class="sticky top-0 z-50 bg-white shadow-md dark:bg-gray-800 dark:shadow-lg">
+	<nav class="border-gold-800/30 relative top-0 z-20 border-b bg-black/50 backdrop-blur-md">
 		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 			<div class="flex h-16 items-center justify-between">
 				<div class="shrink-0">
-					<a href="/" class="text-2xl font-bold text-purple-600">Symbio</a>
+					<a href="/" class="text-2xl font-bold">
+						<span class="gold-shine">Symbio</span>
+					</a>
 				</div>
 
-				<!-- Center: Navigation Links -->
 				<div class="hidden md:flex md:flex-1 md:justify-center md:space-x-8">
-					<a href="/matches" class="font-medium text-purple-600 transition-colors hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300">
+					<a
+						href="/matches"
+						class="text-gold-300 hover:text-gold-200 font-semibold transition-all duration-300"
+					>
 						Matches
 					</a>
 				</div>
 
-			<!-- Right: Auth Buttons -->
-			<div class="flex items-center space-x-4">
-				<!-- Mobile: Show nav links -->
-				<div class="flex space-x-4 md:hidden">
-					<a href="/matches" class="font-medium text-purple-600 transition-colors hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300">
-						Matches
-					</a>
-				</div>
+				<div class="flex items-center space-x-4">
+					<div class="flex space-x-4 md:hidden">
+						<a
+							href="/matches"
+							class="text-gold-300 hover:text-gold-200 font-semibold transition-all duration-300"
+						>
+							Matches
+						</a>
+					</div>
 
-				<!-- Logout button -->
-				<button
-					onclick={handleLogout}
-					class="rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-				>
-					Sign Out
-				</button>
-			</div>
+					<button
+						onclick={handleLogout}
+						class="btn-hover-glow border-gold-700/40 text-gold-300 hover:border-gold-500 hover:text-gold-200 rounded-lg border px-5 py-2 font-semibold transition-all duration-300"
+					>
+						Sign Out
+					</button>
+				</div>
 			</div>
 		</div>
 	</nav>
 
 	<!-- Main Content -->
-	<main class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+	<main class="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 		<!-- Header -->
-		<div class="mb-8">
-			<h1 class="text-4xl font-extrabold text-gray-900 dark:text-white sm:text-5xl">
-				Your <span class="text-purple-600">Matches</span>
+		<div class="animate-fade-in-up mb-10">
+			<h1 class="text-5xl font-bold text-white sm:text-6xl">
+				Your potential <span class="gold-shine">partners</span>
 			</h1>
-			<p class="mt-4 text-lg text-gray-600 dark:text-gray-300">
-				Discover complementary businesses that share your audience
+			<p class="mt-4 text-lg text-gray-400">
+				Companies already serving your customers. Ready to grow together.
 			</p>
 		</div>
 
 		<!-- Loading State -->
 		{#if loading}
-			<div class="rounded-2xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:shadow-2xl">
-				<div class="text-center">
-					<div class="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-900">
-						<svg class="h-12 w-12 animate-spin text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-						</svg>
-					</div>
-					<h2 class="text-2xl font-bold text-gray-900 dark:text-white">Finding Your Perfect Matches</h2>
-					<p class="mt-2 text-gray-600 dark:text-gray-300">
-						We're analyzing your company profile to find the best partnership opportunities...
-					</p>
+			<div
+				class="card-hover border-gold-800/30 rounded-2xl border bg-linear-to-br from-black to-black/80 p-12 text-center"
+			>
+				<div
+					class="border-gold-600/30 bg-gold-600/10 mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border"
+				>
+					<svg
+						class="text-gold-400 h-8 w-8 animate-spin"
+						fill="none"
+						stroke="currentColor"
+						viewBox="0 0 24 24"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M12 4v16m8-8H4"
+						/>
+					</svg>
 				</div>
+				<h2 class="text-2xl font-bold text-white">Analyzing your profile</h2>
+				<p class="mt-3 text-gray-400">Finding the best partnership fits...</p>
 			</div>
 		{:else if error}
-			<!-- Error State -->
-			<div class="rounded-2xl border-2 border-red-200 bg-red-50 p-8 dark:border-red-900 dark:bg-red-900/20">
-				<div class="text-center">
-					<div class="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-red-100 dark:bg-red-900">
-						<svg class="h-12 w-12 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-						</svg>
-					</div>
-					<h2 class="text-2xl font-bold text-red-900 dark:text-red-200">Error Loading Matches</h2>
-					<p class="mt-2 text-red-800 dark:text-red-300">{error}</p>
-					<button
-						onclick={() => fetchMatches()}
-						class="mt-6 rounded-lg bg-red-600 px-6 py-2 text-white transition-colors hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600"
-					>
-						Try Again
-					</button>
+			<div
+				class="card-hover rounded-2xl border border-red-800/40 bg-linear-to-br from-red-900/20 to-black p-12 text-center"
+			>
+				<div
+					class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-red-600/30 bg-red-600/10"
+				>
+					<svg class="h-8 w-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+						/>
+					</svg>
 				</div>
+				<h2 class="text-2xl font-bold text-red-300">Couldn't load your matches</h2>
+				<p class="mt-3 text-red-400">{error}</p>
+				<button
+					onclick={() => fetchMatches()}
+					class="btn-hover-glow from-gold-600 to-gold-700 hover:from-gold-500 hover:to-gold-600 mt-6 rounded-lg bg-linear-to-r px-6 py-3 font-bold text-black transition-all duration-300"
+				>
+					Try Again
+				</button>
 			</div>
 		{:else if matches.length === 0}
-			<!-- Empty State -->
-			<div class="rounded-2xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:shadow-2xl">
-				<div class="text-center">
-					<div class="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-900">
-						<svg class="h-12 w-12 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-						</svg>
-					</div>
-					<h2 class="text-2xl font-bold text-gray-900 dark:text-white">No Matches Found</h2>
-					<p class="mt-2 text-gray-600 dark:text-gray-300">
-						We couldn't find any complementary companies that match your criteria. Try adjusting your company profile or try again later.
-					</p>
+			<div
+				class="card-hover border-gold-800/30 rounded-2xl border bg-linear-to-br from-black to-black/80 p-12 text-center"
+			>
+				<div
+					class="border-gold-600/30 bg-gold-600/10 mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border"
+				>
+					<svg class="text-gold-400 h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+						/>
+					</svg>
 				</div>
+				<h2 class="text-2xl font-bold text-white">No matches yet</h2>
+				<p class="mt-3 text-gray-400">
+					We're still analyzing your company profile. Check back soon for partnership opportunities.
+				</p>
 			</div>
 		{:else}
-			<!-- Matches List -->
-			<div class="space-y-6">
+			<div class="space-y-8">
 				<!-- Summary Stats -->
-				<div class="grid gap-4 md:grid-cols-3">
-					<div class="rounded-lg bg-white p-6 shadow-md dark:bg-gray-800 dark:shadow-lg">
-						<div class="text-3xl font-bold text-purple-600">{matches.length}</div>
-						<div class="mt-2 text-sm text-gray-600 dark:text-gray-400">Potential Matches</div>
+				<div class="stagger-children grid gap-4 md:grid-cols-3">
+					<div
+						class="card-hover border-gold-800/30 animate-scale-in rounded-xl border bg-linear-to-br from-black to-black/80 p-6"
+					>
+						<div class="gold-shine text-4xl font-bold">{animatedCounts.qualified}</div>
+						<p class="mt-2 text-sm text-gray-400">Qualified matches</p>
+						<p class="text-gold-400 text-xs">Companies with audience overlap</p>
 					</div>
-					<div class="rounded-lg bg-white p-6 shadow-md dark:bg-gray-800 dark:shadow-lg">
-						<div class="text-3xl font-bold text-blue-600">
-							{(matches.reduce((sum, m) => sum + m.final_score, 0) / matches.length * 100).toFixed(1)}%
-						</div>
-						<div class="mt-2 text-sm text-gray-600 dark:text-gray-400">Average Match Score</div>
+					<div
+						class="card-hover border-gold-800/30 animate-scale-in rounded-xl border bg-linear-to-br from-black to-black/80 p-6"
+						style="animation-delay: 0.1s;"
+					>
+						<div class="gold-shine text-4xl font-bold">{animatedCounts.strong}</div>
+						<p class="mt-2 text-sm text-gray-400">Strong fits</p>
+						<p class="text-gold-400 text-xs">Best partnership potential</p>
 					</div>
-					<div class="rounded-lg bg-white p-6 shadow-md dark:bg-gray-800 dark:shadow-lg">
-						<div class="text-3xl font-bold text-green-600">
-							{matches.filter((m) => m.final_score >= 0.6).length}
-						</div>
-						<div class="mt-2 text-sm text-gray-600 dark:text-gray-400">High Quality Matches</div>
+					<div
+						class="card-hover border-gold-800/30 animate-scale-in rounded-xl border bg-linear-to-br from-black to-black/80 p-6"
+						style="animation-delay: 0.2s;"
+					>
+						<div class="gold-shine text-4xl font-bold">{animatedCounts.noCompetition}</div>
+						<p class="mt-2 text-sm text-gray-400">No competition</p>
+						<p class="text-gold-400 text-xs">Non-competing partners</p>
 					</div>
 				</div>
 
-				<!-- Matches Grid -->
+				<!-- Matches List -->
 				<div class="space-y-4">
 					{#each matches as match (match.company_id)}
-						<div class="rounded-lg border border-gray-200 bg-white shadow-md transition-shadow hover:shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:shadow-lg">
-							<!-- Match Header (Always Visible) -->
+						<div
+							class="card-hover border-gold-800/30 overflow-hidden rounded-xl border bg-linear-to-br from-black to-black/80"
+						>
+							<!-- Match Header -->
 							<button
 								onclick={() => toggleExpand(match.company_id)}
-								class="w-full p-6 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
+								class="hover:bg-gold-600/10 w-full p-6 text-left transition-colors"
 							>
-								<div class="flex items-center justify-between">
+								<div class="flex items-center justify-between gap-4">
 									<div class="flex-1">
-										<h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+										<h3 class="text-xl font-bold text-white">
 											{match.company_name}
 										</h3>
-										<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-											Intent: <span class="font-medium text-gray-700 dark:text-gray-300">{match.matched_intent}</span>
+										<p class="mt-2 text-sm text-gray-400">
+											{match.matched_intent}
 										</p>
 									</div>
 
-									<!-- Final Score Badge -->
-									<div class="ml-4 flex flex-col items-end gap-2">
-										<div class={`rounded-full px-4 py-2 text-lg font-bold ${getScoreColor(match.final_score)}`}>
-											{formatScore(match.final_score)}%
+									<div class="flex shrink-0 flex-col items-end gap-3">
+										<div
+											class="bg-gold-600/20 border-gold-600/40 text-gold-300 rounded-lg border px-3 py-1.5 text-sm font-bold"
+										>
+											{getScoreLabel(match.final_score)}
 										</div>
 										<svg
-											class={`h-5 w-5 transition-transform ${expandedMatch === match.company_id ? 'rotate-180' : ''}`}
+											class={`text-gold-400 h-5 w-5 transition-transform ${expandedMatch === match.company_id ? 'rotate-180' : ''}`}
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+											<path
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												stroke-width="2"
+												d="M19 14l-7 7m0 0l-7-7m7 7V3"
+											/>
 										</svg>
 									</div>
 								</div>
@@ -240,93 +326,83 @@
 
 							<!-- Expanded Details -->
 							{#if expandedMatch === match.company_id}
-								<div class="border-t border-gray-200 bg-gray-50 p-6 dark:border-gray-700 dark:bg-gray-900">
-									<!-- Scoring Breakdown -->
-									<div class="mb-6">
-										<h4 class="mb-4 font-semibold text-gray-900 dark:text-white">Scoring Breakdown</h4>
-										<div class="grid gap-4 md:grid-cols-2">
-											<!-- R1: Audience Segment -->
-											<div class="rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800">
-												<div class="flex items-center justify-between">
-													<div>
-														<p class="text-sm font-medium text-gray-700 dark:text-gray-300">R1: Audience Segment</p>
-														<p class="text-xs text-gray-500 dark:text-gray-400">Compatibility of target audience</p>
-													</div>
-													<div class={`rounded-full px-3 py-1 text-sm font-bold ${getScoreColor(match.r1_audience)}`}>
-														{formatScore(match.r1_audience)}%
-													</div>
+								<div class="border-gold-800/30 space-y-6 border-t bg-black/50 p-6">
+									<!-- Why This Match -->
+									<div>
+										<h4 class="mb-4 text-lg font-bold text-white">Why this match?</h4>
+										<div class="grid gap-3 sm:grid-cols-2">
+											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
+												<p class="text-gold-400 mb-2 text-xs font-semibold">AUDIENCE OVERLAP</p>
+												<p class="text-sm text-gray-300">How much customer overlap?</p>
+												<div class="mt-3 text-lg font-bold text-white">
+													{getScoreLabel(match.r1_audience)}
 												</div>
 											</div>
 
-											<!-- R2: Competition Gate -->
-											<div class="rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800">
-												<div class="flex items-center justify-between">
-													<div>
-														<p class="text-sm font-medium text-gray-700 dark:text-gray-300">R2: Competition</p>
-														<p class="text-xs text-gray-500 dark:text-gray-400">Product category conflicts</p>
-													</div>
-													<div class={`rounded-full px-3 py-1 text-sm font-bold ${match.r2_competition > 0 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'}`}>
-														{match.r2_competition > 0 ? 'Clear' : 'Conflict'}
-													</div>
+											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
+												<p class="text-gold-400 mb-2 text-xs font-semibold">COMPETITION</p>
+												<p class="text-sm text-gray-300">Direct product conflicts</p>
+												<div
+													class="mt-3 text-lg font-bold"
+													class:text-gold-300={match.r2_competition > 0}
+													class:text-red-400={match.r2_competition <= 0}
+												>
+													{getCompetitionLabel(match.r2_competition)}
 												</div>
 											</div>
 
-											<!-- R3: Lifecycle Direction -->
-											<div class="rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800">
-												<div class="flex items-center justify-between">
-													<div>
-														<p class="text-sm font-medium text-gray-700 dark:text-gray-300">R3: Lifecycle Direction</p>
-														<p class="text-xs text-gray-500 dark:text-gray-400">Business stage compatibility</p>
-													</div>
-													<div class={`rounded-full px-3 py-1 text-sm font-bold ${getScoreColor(match.r3_lifecycle + 0.3)}`}>
-														{formatScore(Math.max(match.r3_lifecycle, 0))}%
-													</div>
+											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
+												<p class="text-gold-400 mb-2 text-xs font-semibold">LIFECYCLE</p>
+												<p class="text-sm text-gray-300">Business stage compatibility</p>
+												<div class="mt-3 text-lg font-bold text-white">
+													{getScoreLabel(Math.max(match.r3_lifecycle, 0))}
 												</div>
 											</div>
 
-											<!-- R4: Usage Context -->
-											<div class="rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800">
-												<div class="flex items-center justify-between">
-													<div>
-														<p class="text-sm font-medium text-gray-700 dark:text-gray-300">R4: Usage Context</p>
-														<p class="text-xs text-gray-500 dark:text-gray-400">Product usage similarity</p>
-													</div>
-													<div class={`rounded-full px-3 py-1 text-sm font-bold ${getScoreColor(match.r4_usage)}`}>
-														{formatScore(match.r4_usage)}%
-													</div>
+											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
+												<p class="text-gold-400 mb-2 text-xs font-semibold">USAGE CONTEXT</p>
+												<p class="text-sm text-gray-300">How customers use both products</p>
+												<div class="mt-3 text-lg font-bold text-white">
+													{getScoreLabel(match.r4_usage)}
 												</div>
 											</div>
 										</div>
 									</div>
 
-									<!-- Audience Overlap -->
-									<div class="mb-6">
-										<h4 class="mb-3 font-semibold text-gray-900 dark:text-white">Audience Overlap</h4>
+									<!-- Audience Overlap Visual -->
+									<div>
+										<h4 class="mb-3 font-bold text-white">How much customer overlap?</h4>
 										<div class="flex items-center gap-4">
 											<div class="flex-1">
-												<div class="h-2 overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600">
+												<div
+													class="border-gold-800/30 h-2 overflow-hidden rounded-full border bg-gray-800"
+												>
 													<div
-														class="h-full bg-gradient-to-r from-purple-500 to-blue-500"
+														class="from-gold-600 to-gold-500 h-full bg-linear-to-r"
 														style="width: {Math.min(match.overlap_ratio * 100, 100)}%"
 													></div>
 												</div>
 											</div>
-											<div class="text-right">
-												<p class="text-lg font-bold text-gray-900 dark:text-white">
-													{formatScore(match.overlap_ratio)}%
+											<div class="shrink-0 text-right">
+												<p class="text-gold-300 text-2xl font-bold">
+													~{(match.overlap_ratio * 100).toFixed(0)}%
 												</p>
-												<p class="text-xs text-gray-500 dark:text-gray-400">overlap ratio</p>
+												<p class="text-xs text-gray-500">estimated</p>
 											</div>
 										</div>
 									</div>
 
 									<!-- Action Buttons -->
-									<div class="flex gap-3">
-										<button class="flex-1 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-600">
+									<div class="border-gold-800/30 flex gap-3 border-t pt-4">
+										<button
+											class="btn-hover-glow from-gold-600 to-gold-700 hover:from-gold-500 hover:to-gold-600 flex-1 rounded-lg bg-linear-to-r px-4 py-3 text-sm font-bold text-black transition-all duration-300"
+										>
 											View Profile
 										</button>
-										<button class="flex-1 rounded-lg border border-purple-600 px-4 py-2 text-sm font-medium text-purple-600 transition-colors hover:bg-purple-50 dark:border-purple-400 dark:text-purple-400 dark:hover:bg-gray-700">
-											Send Message
+										<button
+											class="btn-hover-glow border-gold-700/40 text-gold-300 hover:border-gold-500 hover:text-gold-200 flex-1 rounded-lg border px-4 py-3 text-sm font-bold transition-all duration-300"
+										>
+											Reach Out
 										</button>
 									</div>
 								</div>
