@@ -341,8 +341,8 @@
 										<h4 class="mb-4 text-lg font-bold text-white">Why this match?</h4>
 										<div class="grid gap-3 sm:grid-cols-2">
 											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
-												<p class="text-gold-400 mb-2 text-xs font-semibold">AUDIENCE OVERLAP</p>
-												<p class="text-sm text-gray-300">How much customer overlap?</p>
+												<p class="text-gold-400 mb-2 text-xs font-semibold">AUDIENCE FIT</p>
+												<p class="text-sm text-gray-300">Audience segment compatibility</p>
 												<div class="mt-3 text-lg font-bold text-white">
 													{getScoreLabel(match.r1_audience)}
 												</div>

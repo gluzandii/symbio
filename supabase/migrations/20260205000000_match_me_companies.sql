@@ -158,6 +158,9 @@ begin
 
       -- R1: audience segment match (weight: 0.35 - highest priority)
       case
+        when m."audienceSegment" is null or b."audienceSegment" is null then 0.0
+        when lower(m."audienceSegment") in ('unknown', 'unspecified') then 0.0
+        when lower(b."audienceSegment") in ('unknown', 'unspecified') then 0.0
         when m."audienceSegment" = b."audienceSegment" then 1.0
         when exists (
           select 1 from public.audience_adjacency aa
@@ -170,11 +173,21 @@ begin
         else 0.3
       end as r1_audience,
 
-      -- R2: conflict gate - no overlapping categories (weight: 0.25)
+      -- R2: conflict gate - no direct competitors (weight: 0.25)
       case
-        when m."productCategory" = b."productCategory" then 0.0
-        when m."exclusions" @> array[b."productCategory"]::text[] then 0.0
-        when b."exclusions" @> array[m."productCategory"]::text[] then 0.0
+        when m."productCategory" is null or b."productCategory" is null then 1.0
+        when lower(m."productCategory") in ('unknown', 'unspecified') then 1.0
+        when lower(b."productCategory") in ('unknown', 'unspecified') then 1.0
+        when exists (
+          select 1 from unnest(coalesce(m."exclusions", '{}'::text[])) ex
+          where lower(ex) = lower(b."productCategory")
+        ) then 0.0
+        when exists (
+          select 1 from unnest(coalesce(b."exclusions", '{}'::text[])) ex
+          where lower(ex) = lower(m."productCategory")
+        ) then 0.0
+        when lower(m."productFunction") = lower(b."productFunction")
+          and lower(m."productCategory") = lower(b."productCategory") then 0.0
         else 1.0
       end as r2_competition,
 
@@ -193,6 +206,9 @@ begin
 
       -- R4: usage context alignment (weight: 0.15)
       case
+        when m."usageContext" is null or b."usageContext" is null then 0.0
+        when lower(m."usageContext") in ('unknown', 'unspecified') then 0.0
+        when lower(b."usageContext") in ('unknown', 'unspecified') then 0.0
         when m."usageContext" = b."usageContext" then 1.0
         when exists (
           select 1 from public.usage_adjacency ua
@@ -222,8 +238,8 @@ begin
     v_intent as matched_intent
   from scored s
   where
-    -- Allow all non-negative scores
-    s.r2_competition >= 0
+    -- Exclude competitors or explicitly excluded categories
+    s.r2_competition > 0
   order by final_score desc, s.r1_audience desc, s.overlap_ratio desc
   limit p_limit;
 
