@@ -48,6 +48,12 @@
 						>
 							Matches
 						</a>
+						<a
+							href="/profile"
+							class="hover:text-gold-400 text-gray-300 transition-all duration-300 hover:drop-shadow-lg"
+						>
+							Profile
+						</a>
 					{/if}
 				</div>
 
@@ -61,6 +67,12 @@
 								class="hover:text-gold-400 text-gray-300 transition-all duration-300"
 							>
 								Matches
+							</a>
+							<a
+								href="/profile"
+								class="hover:text-gold-400 text-gray-300 transition-all duration-300"
+							>
+								Profile
 							</a>
 						</div>
 
@@ -139,7 +151,7 @@
 		<section class="mt-32 space-y-24">
 			<!-- Feature 1 -->
 			<div class="grid items-center gap-12 lg:grid-cols-2">
-				<div class="animate-fade-in-left space-y-6">
+				<div class="animate-fade-in-left order-2 space-y-6 lg:order-1">
 					<h2 class="text-4xl font-bold text-white">You know your audience</h2>
 					<p class="text-lg leading-relaxed text-gray-400">
 						Your customers aren't buying from you alone. They're using 3-5 other complementary
@@ -151,7 +163,7 @@
 					</p>
 				</div>
 				<div
-					class="border-gold-800/40 from-gold-900/20 group image-reveal card-hover animate-fade-in-right relative h-64 overflow-hidden rounded-xl border bg-linear-to-br to-black sm:h-80"
+					class="border-gold-800/40 from-gold-900/20 group image-reveal card-hover animate-fade-in-right relative order-1 h-64 overflow-hidden rounded-xl border bg-linear-to-br to-black sm:h-80 lg:order-2"
 				>
 					<div class="bg-grain absolute inset-0 opacity-10"></div>
 					<div class="from-gold-600/10 absolute inset-0 bg-linear-to-br to-transparent"></div>
@@ -193,7 +205,10 @@
 
 			<!-- Feature 3 -->
 			<div class="grid items-center gap-12 lg:grid-cols-2">
-				<div class="animate-fade-in-left space-y-6" style="animation-delay: 0.2s;">
+				<div
+					class="animate-fade-in-left order-2 space-y-6 lg:order-1"
+					style="animation-delay: 0.2s;"
+				>
 					<h2 class="text-4xl font-bold text-white">Growth at scale</h2>
 					<p class="text-lg leading-relaxed text-gray-400">
 						Revenue shares, co-marketing, referral programs, reselling opportunities. The best
@@ -204,7 +219,7 @@
 					</p>
 				</div>
 				<div
-					class="border-gold-800/40 from-gold-900/20 group image-reveal card-hover animate-fade-in-right relative h-64 overflow-hidden rounded-xl border bg-linear-to-br to-black sm:h-80"
+					class="border-gold-800/40 from-gold-900/20 group image-reveal card-hover animate-fade-in-right relative order-1 h-64 overflow-hidden rounded-xl border bg-linear-to-br to-black sm:h-80 lg:order-2"
 					style="animation-delay: 0.2s;"
 				>
 					<div class="bg-grain absolute inset-0 opacity-10"></div>
@@ -278,60 +293,13 @@
 	.btn-primary {
 		color: #0b0b0b;
 		overflow: hidden;
-		background-image:
-			linear-gradient(120deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0)),
-			linear-gradient(90deg, #b8860b 0%, #d4af37 45%, #f2d675 100%),
-			url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch" /></filter><rect width="60" height="60" filter="url(%23n)" opacity="0.38"/></svg>');
-		background-size:
-			240% 240%,
-			200% 200%,
-			140px 140px;
-		background-blend-mode: screen, normal, soft-light;
-		animation: gold-pan 10s ease-in-out infinite alternate;
+		background: linear-gradient(90deg, #b8860b 0%, #d4af37 45%, #f2d675 100%);
 		box-shadow:
 			0 10px 30px rgba(212, 175, 55, 0.12),
 			0 0 0 1px rgba(212, 175, 55, 0.25) inset;
 	}
 
-	.btn-primary::before {
-		content: '';
-		position: absolute;
-		inset: -6px;
-		background-image:
-			radial-gradient(circle, rgba(255, 255, 255, 0.4) 0 20%, transparent 55%),
-			radial-gradient(circle, rgba(255, 210, 120, 0.32) 0 26%, transparent 60%),
-			radial-gradient(circle, rgba(255, 255, 255, 0.18) 0 22%, transparent 58%);
-		background-size:
-			26% 26%,
-			18% 18%,
-			12% 12%;
-		background-position:
-			10% 20%,
-			65% 40%,
-			40% 80%;
-		mix-blend-mode: screen;
-		filter: blur(0.4px);
-		opacity: 0.55;
-		animation: gold-sparkle 3.4s ease-in-out infinite;
-		pointer-events: none;
-	}
-
-	.btn-primary::after {
-		content: '';
-		position: absolute;
-		inset: -60% -40%;
-		background: linear-gradient(
-			115deg,
-			transparent 30%,
-			rgba(255, 255, 255, 0.28) 50%,
-			transparent 70%
-		);
-		filter: blur(6px);
-		transform: translateX(-35%) rotate(8deg);
-		animation: gold-sheen 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-		mix-blend-mode: screen;
-		pointer-events: none;
-	}
+	/* Removed ::before and ::after animations per user request */
 
 	.btn-primary:hover {
 		filter: brightness(1.06);
@@ -401,22 +369,7 @@
 		}
 	}
 
-	@keyframes gold-sheen {
-		0% {
-			opacity: 0;
-			transform: translateX(-45%) rotate(8deg);
-		}
-		35% {
-			opacity: 0.9;
-		}
-		60% {
-			opacity: 0;
-		}
-		100% {
-			opacity: 0;
-			transform: translateX(55%) rotate(8deg);
-		}
-	}
+	/* gold-sheen animation removed */
 
 	@keyframes gold-sparkle {
 		0% {
@@ -463,10 +416,6 @@
 		}
 		.btn-primary::before {
 			animation: none;
-		}
-		.btn-primary::after {
-			animation: none;
-			display: none;
 		}
 		.animate-marquee {
 			animation: none;

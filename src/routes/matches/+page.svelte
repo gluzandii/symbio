@@ -145,6 +145,9 @@
 					>
 						Matches
 					</a>
+					<a href="/profile" class="hover:text-gold-200 text-gray-300 transition-all duration-300">
+						Profile
+					</a>
 				</div>
 
 				<div class="flex items-center space-x-4">
@@ -154,6 +157,12 @@
 							class="text-gold-300 hover:text-gold-200 font-semibold transition-all duration-300"
 						>
 							Matches
+						</a>
+						<a
+							href="/profile"
+							class="hover:text-gold-200 text-gray-300 transition-all duration-300"
+						>
+							Profile
 						</a>
 					</div>
 
@@ -394,11 +403,12 @@
 
 									<!-- Action Buttons -->
 									<div class="border-gold-800/30 flex gap-3 border-t pt-4">
-										<button
-											class="btn-hover-glow from-gold-600 to-gold-700 hover:from-gold-500 hover:to-gold-600 flex-1 rounded-lg bg-linear-to-r px-4 py-3 text-sm font-bold text-black transition-all duration-300"
+										<a
+											href="/profile?id={match.company_id}"
+											class="btn-hover-glow from-gold-600 to-gold-700 hover:from-gold-500 hover:to-gold-600 flex-1 rounded-lg bg-linear-to-r px-4 py-3 text-center text-sm font-bold text-black transition-all duration-300"
 										>
 											View Profile
-										</button>
+										</a>
 										<button
 											class="btn-hover-glow border-gold-700/40 text-gold-300 hover:border-gold-500 hover:text-gold-200 flex-1 rounded-lg border px-4 py-3 text-sm font-bold transition-all duration-300"
 										>
@@ -414,3 +424,26 @@
 		{/if}
 	</main>
 </div>
+
+<style>
+	.btn-hover-glow.from-gold-600 {
+		color: #0b0b0b;
+		background: linear-gradient(90deg, #b8860b 0%, #d4af37 45%, #f2d675 100%);
+		box-shadow:
+			0 12px 30px rgba(212, 175, 55, 0.16),
+			0 0 0 1px rgba(212, 175, 55, 0.35) inset;
+		transition: all 180ms ease;
+	}
+
+	.btn-hover-glow.from-gold-600:hover {
+		filter: brightness(1.06);
+		transform: translateY(-1px);
+		box-shadow:
+			0 16px 38px rgba(212, 175, 55, 0.2),
+			0 0 0 1px rgba(242, 214, 117, 0.5) inset;
+	}
+
+	.btn-hover-glow.from-gold-600:active {
+		transform: translateY(0);
+	}
+</style>
