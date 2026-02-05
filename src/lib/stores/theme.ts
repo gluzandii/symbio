@@ -13,7 +13,7 @@ function createThemeStore() {
 	// Default to saved theme, system preference, or light
 	const initialTheme: Theme = savedTheme || (prefersDark ? 'dark' : 'light');
 
-	const { subscribe, set } = writable<Theme>(initialTheme);
+	const { subscribe, set, update } = writable<Theme>(initialTheme);
 
 	// Apply theme to document
 	function applyTheme(theme: Theme) {
@@ -33,13 +33,13 @@ function createThemeStore() {
 
 	return {
 		subscribe,
-		toggle: () => {
-			set((current: Theme) => {
-				const newTheme: Theme = current === 'light' ? 'dark' : 'light';
-				applyTheme(newTheme);
-				return newTheme;
-			});
-		},
+		// toggle: () => {
+		// 	update((current: Theme) => {
+		// 		const newTheme: Theme = current === 'light' ? 'dark' : 'light';
+		// 		applyTheme(newTheme);
+		// 		return newTheme;
+		// 	});
+		// },
 		set: (theme: Theme) => {
 			applyTheme(theme);
 			set(theme);

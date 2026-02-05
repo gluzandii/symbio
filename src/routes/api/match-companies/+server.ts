@@ -1,6 +1,4 @@
 import { json } from '@sveltejs/kit';
-import { createClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 import type { RequestEvent } from '@sveltejs/kit';
 
 export interface MatchResult {
@@ -15,26 +13,12 @@ export interface MatchResult {
 	matched_intent: string;
 }
 
-export async function GET({ cookies }: RequestEvent) {
+export async function GET({ locals: { supabase, safeGetSession } }: RequestEvent) {
 	try {
-		// Get session from cookies
-		const accessToken = cookies.get('sb-access-token');
-		const refreshToken = cookies.get('sb-refresh-token');
+		// Get session
+		const { session } = await safeGetSession();
 
-		if (!accessToken || !refreshToken) {
-			return json({ error: 'Not authenticated' }, { status: 401 });
-		}
-
-		// Create a Supabase client for this request
-		const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
-
-		// Set the session from cookies
-		const { error: sessionError } = await supabase.auth.setSession({
-			access_token: accessToken,
-			refresh_token: refreshToken
-		});
-
-		if (sessionError) {
+		if (!session) {
 			return json({ error: 'Not authenticated' }, { status: 401 });
 		}
 
@@ -42,7 +26,7 @@ export async function GET({ cookies }: RequestEvent) {
 		const { data, error } = await supabase.rpc('match_me_companies', {
 			p_intent: null, // Use the company's default intent
 			p_limit: 50,
-			p_min_overlap_ratio: 0.3
+			p_min_overlap_ratio: 0.1
 		});
 
 		if (error) {
@@ -61,32 +45,18 @@ export async function GET({ cookies }: RequestEvent) {
 	}
 }
 
-export async function POST({ request, cookies }: RequestEvent) {
+export async function POST({ request, locals: { supabase, safeGetSession } }: RequestEvent) {
 	try {
-		// Get session from cookies
-		const accessToken = cookies.get('sb-access-token');
-		const refreshToken = cookies.get('sb-refresh-token');
+		// Get session
+		const { session } = await safeGetSession();
 
-		if (!accessToken || !refreshToken) {
-			return json({ error: 'Not authenticated' }, { status: 401 });
-		}
-
-		// Create a Supabase client for this request
-		const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
-
-		// Set the session from cookies
-		const { error: sessionError } = await supabase.auth.setSession({
-			access_token: accessToken,
-			refresh_token: refreshToken
-		});
-
-		if (sessionError) {
+		if (!session) {
 			return json({ error: 'Not authenticated' }, { status: 401 });
 		}
 
 		// Get parameters from request body
 		const body = await request.json();
-		const { intent, limit = 50, min_overlap_ratio = 0.3 } = body;
+		const { intent, limit = 50, min_overlap_ratio = 0.1 } = body;
 
 		// Call the match_me_companies RPC function with custom parameters
 		const { data, error } = await supabase.rpc('match_me_companies', {
