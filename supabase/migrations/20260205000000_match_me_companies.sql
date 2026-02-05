@@ -65,7 +65,7 @@ create table if not exists public.cac_weights (
 create or replace function public.match_me_companies(
   p_intent text default null,
   p_limit int default 50,
-  p_min_overlap_ratio numeric default 0.30
+  p_min_overlap_ratio numeric default 0.10
 )
 returns table (
   company_id text,
@@ -118,7 +118,7 @@ begin
 
   -- if no weights row, restore defaults (adjusted for better distribution)
   if v_w1 is null then
-    v_w1 := 0.35; v_w2 := 0.30; v_w3 := 0.20; v_w4 := 0.15;
+    v_w1 := 0.40; v_w2 := 0.25; v_w3 := 0.20; v_w4 := 0.15;
   end if;
 
   return query
@@ -170,11 +170,11 @@ begin
         else 0.3
       end as r1_audience,
 
-      -- R2: conflict gate - no overlapping categories (weight: 0.30)
+      -- R2: conflict gate - no overlapping categories (weight: 0.25)
       case
-        when m."productCategory" = b."productCategory" then -1.0
-        when m."exclusions" @> array[b."productCategory"]::text[] then -1.0
-        when b."exclusions" @> array[m."productCategory"]::text[] then -1.0
+        when m."productCategory" = b."productCategory" then 0.0
+        when m."exclusions" @> array[b."productCategory"]::text[] then 0.0
+        when b."exclusions" @> array[m."productCategory"]::text[] then 0.0
         else 1.0
       end as r2_competition,
 
@@ -222,8 +222,8 @@ begin
     v_intent as matched_intent
   from scored s
   where
-    -- Relaxed hard gates: exclude only conflict cases
-    s.r2_competition > 0
+    -- Allow all non-negative scores
+    s.r2_competition >= 0
   order by final_score desc, s.r1_audience desc, s.overlap_ratio desc
   limit p_limit;
 

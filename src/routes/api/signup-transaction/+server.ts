@@ -1,7 +1,5 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { prisma } from '$lib/server/prisma';
-import { createClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public';
 
 interface StructuredCompanyData {
 	productDescription: string;
@@ -18,12 +16,7 @@ interface StructuredCompanyData {
 	exclusions: string[];
 }
 
-export async function POST({ request, cookies }: RequestEvent) {
-	const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
-		auth: {
-			flowType: 'pkce'
-		}
-	});
+export async function POST({ request, locals: { supabase } }: RequestEvent) {
 
 	let authUserId: string | null = null;
 
@@ -35,7 +28,7 @@ export async function POST({ request, cookies }: RequestEvent) {
 			structuredCompanyData: StructuredCompanyData;
 		};
 
-		// Step 1: Create user in Supabase Auth
+		// Step 1: Create user in Supabase Auth - cookies are automatically handled
 		const { data: authData, error: authError } = await supabase.auth.signUp({
 			email,
 			password,
@@ -74,24 +67,7 @@ export async function POST({ request, cookies }: RequestEvent) {
 			});
 		});
 
-		// Step 3: Set up session cookies for auto-login
-		if (authData.session) {
-			cookies.set('sb-access-token', authData.session.access_token, {
-				path: '/',
-				httpOnly: true,
-				sameSite: 'lax',
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 60 * 60 * 24 * 7 // 7 days
-			});
-			cookies.set('sb-refresh-token', authData.session.refresh_token, {
-				path: '/',
-				httpOnly: true,
-				sameSite: 'lax',
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 60 * 60 * 24 * 30 // 30 days
-			});
-		}
-
+		// Session cookies are automatically handled by Supabase
 		return json({ success: true, company, autoLogin: true }, { status: 201 });
 
 	} catch (error) {

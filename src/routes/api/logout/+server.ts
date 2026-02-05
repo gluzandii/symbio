@@ -1,10 +1,20 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 
-export async function POST({ cookies }: RequestEvent) {
+export async function POST({ locals: { supabase } }: RequestEvent) {
 	try {
-		// Clear session cookies
-		cookies.delete('sb-access-token', { path: '/' });
-		cookies.delete('sb-refresh-token', { path: '/' });
+		// Sign out using Supabase - cookies are automatically cleared
+		const { error } = await supabase.auth.signOut();
+
+		if (error) {
+			console.error('Logout error:', error);
+			return json(
+				{
+					success: false,
+					message: error.message
+				},
+				{ status: 500 }
+			);
+		}
 
 		return json({ success: true }, { status: 200 });
 	} catch (error) {

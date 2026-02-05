@@ -2,19 +2,22 @@
 
 -- Insert lifecycle order
 INSERT INTO public.lifecycle_order (stage, stage_index) VALUES
+  ('pre_setup', 0),
   ('setup', 1),
   ('operation', 2),
-  ('scaling', 3)
+  ('consumption', 3),
+  ('compliance', 4),
+  ('scaling', 5)
 ON CONFLICT (stage) DO NOTHING;
 
--- Insert default CAC weights
+-- Insert default CAC weights (optimized for better matching)
 INSERT INTO public.cac_weights (intent, w1, w2, w3, w4) VALUES
-  ('default', 0.35, 0.30, 0.20, 0.15),
-  ('marketing_distribution', 0.40, 0.25, 0.20, 0.15),
+  ('default', 0.40, 0.25, 0.20, 0.15),
+  ('marketing_distribution', 0.45, 0.20, 0.20, 0.15),
   ('sales_trust', 0.35, 0.35, 0.20, 0.10),
-  ('customer_retention', 0.30, 0.30, 0.25, 0.15),
-  ('product_integration', 0.25, 0.35, 0.25, 0.15),
-  ('brand_association', 0.35, 0.25, 0.25, 0.15)
+  ('customer_retention', 0.30, 0.25, 0.30, 0.15),
+  ('product_integration', 0.25, 0.30, 0.30, 0.15),
+  ('brand_association', 0.40, 0.20, 0.25, 0.15)
 ON CONFLICT (intent) DO NOTHING;
 
 -- Insert audience adjacency (relationships between audience segments)
