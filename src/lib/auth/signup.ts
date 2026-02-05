@@ -6,6 +6,7 @@ export async function submitSignup(data: {
 	productDescription: string;
 	idealCustomerProfile: string;
 	audienceSize: string;
+    cacIntents: string[]
 }) {
 	try {
 		// Convert audience size range to min/max values

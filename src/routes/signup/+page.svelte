@@ -13,9 +13,30 @@
 	let geography = $state('');
 	let isSubmitting = $state(false);
 	let errorMessage = $state<string | null>(null);
+	let cacIntents = $state<string[]>([]);
 
 	let currentStep = $state(1);
-	const totalSteps = 4;
+	const totalSteps = 5;
+
+	const cacIntentOptions = [
+		'Comarking/Audience Sharing',
+		'Sales effort reduction',
+		'Trust Piggybacking',
+		'Shared onboarding',
+		'Workflow completion',
+		'Optimizing Manufacturing Process',
+		'Shared suppliers',
+		'Shared infra',
+		'Shared logistics'
+	];
+
+	function toggleCacIntent(intent: string) {
+		if (cacIntents.includes(intent)) {
+			cacIntents = cacIntents.filter(i => i !== intent);
+		} else {
+			cacIntents = [...cacIntents, intent];
+		}
+	}
 
 	function isValidEmail(email: string): boolean {
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,6 +60,8 @@
 				return productDescription.trim() !== '';
 			case 4:
 				return idealCustomerProfile.trim() !== '' && audienceSize !== '';
+			case 5:
+				return true; // CAC intents are optional
 			default:
 				return false;
 		}
@@ -73,7 +96,8 @@
 				geography,
 				productDescription,
 				idealCustomerProfile,
-				audienceSize
+				audienceSize,
+				cacIntents
 			});
 		} catch (error) {
 			console.error('Signup error:', error);
@@ -344,6 +368,30 @@
 									<option value="100000+">100,000+</option>
 								</select>
 							</div>
+						</div>
+					</div>
+				{:else if currentStep === 5}
+					<div
+						in:fly={{ x: -20, duration: 400, easing: cubicOut }}
+						out:fly={{ x: 20, duration: 400 }}
+					>
+						<h2 class="mb-2 text-3xl font-bold text-white">What's Your CAC Intent?</h2>
+						<p class="mb-8 text-gray-400">Select all that apply (optional)</p>
+
+						<div class="space-y-4">
+							{#each cacIntentOptions as intent}
+								<label class="flex items-center gap-3 cursor-pointer group">
+									<input
+										type="checkbox"
+										checked={cacIntents.includes(intent)}
+										onchange={() => toggleCacIntent(intent)}
+										class="border-gold-800/40 focus:border-gold-500 focus:ring-gold-600/50 hover:border-gold-700/60 h-5 w-5 rounded accent-gold-600"
+									/>
+									<span class="text-gray-300 group-hover:text-gold-300 transition-colors">
+										{intent}
+									</span>
+								</label>
+							{/each}
 						</div>
 					</div>
 				{/if}
