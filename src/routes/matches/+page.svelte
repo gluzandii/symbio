@@ -7,6 +7,7 @@
 	interface MatchResult {
 		company_id: string;
 		company_name: string;
+		company_email: string | null;
 		final_score: number;
 		r1_audience: number;
 		r2_competition: number;
@@ -23,6 +24,10 @@
 	let error = $state<string | null>(null);
 	let expandedMatch: string | null = $state(null);
 	let animatedCounts = $state({ qualified: 0, strong: 0, noCompetition: 0 });
+	let toastMessage = $state('');
+	let toastVisible = $state(false);
+	let toastKind = $state<'success' | 'error'>('success');
+	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// Redirect to login if not authenticated
 	$effect(() => {
@@ -112,6 +117,65 @@
 
 	function toggleExpand(companyId: string) {
 		expandedMatch = expandedMatch === companyId ? null : companyId;
+	}
+
+	function showToast(message: string, kind: 'success' | 'error' = 'success') {
+		toastMessage = message;
+		toastKind = kind;
+		toastVisible = true;
+
+		if (toastTimer) {
+			clearTimeout(toastTimer);
+		}
+
+		toastTimer = setTimeout(() => {
+			toastVisible = false;
+			toastMessage = '';
+		}, 2600);
+	}
+
+	async function copyToClipboard(text: string): Promise<boolean> {
+		if (!text) return false;
+		try {
+			if (navigator.clipboard && window.isSecureContext) {
+				await navigator.clipboard.writeText(text);
+				return true;
+			}
+		} catch (err) {
+			console.warn('Clipboard write failed, falling back.', err);
+		}
+
+		try {
+			const textarea = document.createElement('textarea');
+			textarea.value = text;
+			textarea.style.position = 'fixed';
+			textarea.style.opacity = '0';
+			textarea.style.left = '-9999px';
+			document.body.appendChild(textarea);
+			textarea.focus();
+			textarea.select();
+			const success = document.execCommand('copy');
+			document.body.removeChild(textarea);
+			return success;
+		} catch (err) {
+			console.error('Clipboard fallback failed:', err);
+			return false;
+		}
+	}
+
+	async function handleReachOut(match: MatchResult) {
+		const email = match.company_email?.trim() || '';
+		if (!email) {
+			showToast('No contact email provided for this company.', 'error');
+			return;
+		}
+
+		const copied = await copyToClipboard(email);
+		if (copied) {
+			showToast(`Copied ${email} to clipboard.`);
+		} else {
+			showToast(`Couldn't copy. Email: ${email}`, 'error');
+		}
 	}
 </script>
 
@@ -268,7 +332,15 @@
 						class="card-hover border-gold-800/30 animate-scale-in rounded-xl border bg-linear-to-br from-black to-black/80 p-6"
 					>
 						<div class="gold-shine text-4xl font-bold">{animatedCounts.qualified}</div>
-						<p class="mt-2 text-sm text-gray-400">Qualified matches</p>
+						<p class="mt-2 text-sm text-gray-400">
+							<span
+								class="info-tooltip"
+								data-tooltip="Matches returned by the algorithm that pass the minimum overlap and competition checks."
+							>
+								Qualified matches
+								<span class="tooltip-icon">i</span>
+							</span>
+						</p>
 						<p class="text-gold-400 text-xs">Companies with audience overlap</p>
 					</div>
 					<div
@@ -276,7 +348,15 @@
 						style="animation-delay: 0.1s;"
 					>
 						<div class="gold-shine text-4xl font-bold">{animatedCounts.strong}</div>
-						<p class="mt-2 text-sm text-gray-400">Strong fits</p>
+						<p class="mt-2 text-sm text-gray-400">
+							<span
+								class="info-tooltip"
+								data-tooltip="Overall match score of 0.75 or higher on a 0-1 scale."
+							>
+								Strong fits
+								<span class="tooltip-icon">i</span>
+							</span>
+						</p>
 						<p class="text-gold-400 text-xs">Best partnership potential</p>
 					</div>
 					<div
@@ -284,7 +364,15 @@
 						style="animation-delay: 0.2s;"
 					>
 						<div class="gold-shine text-4xl font-bold">{animatedCounts.noCompetition}</div>
-						<p class="mt-2 text-sm text-gray-400">No competition</p>
+						<p class="mt-2 text-sm text-gray-400">
+							<span
+								class="info-tooltip"
+								data-tooltip="Matches where the competition score is positive (no direct product conflict)."
+							>
+								No competition
+								<span class="tooltip-icon">i</span>
+							</span>
+						</p>
 						<p class="text-gold-400 text-xs">Non-competing partners</p>
 					</div>
 				</div>
@@ -293,12 +381,12 @@
 				<div class="space-y-4">
 					{#each matches as match (match.company_id)}
 						<div
-							class="card-hover border-gold-800/30 overflow-hidden rounded-xl border bg-linear-to-br from-black to-black/80"
+							class="card-hover border-gold-800/30 rounded-xl border bg-linear-to-br from-black to-black/80"
 						>
 							<!-- Match Header -->
 							<button
 								onclick={() => toggleExpand(match.company_id)}
-								class="hover:bg-gold-600/10 w-full p-6 text-left transition-colors"
+								class={`hover:bg-gold-600/10 w-full p-6 text-left transition-colors ${expandedMatch === match.company_id ? 'rounded-t-xl' : 'rounded-xl'}`}
 							>
 								<div class="flex items-center justify-between gap-4">
 									<div class="flex-1">
@@ -306,7 +394,13 @@
 											{match.company_name}
 										</h3>
 										<p class="mt-2 text-sm text-gray-400">
-											{match.matched_intent}
+											<span
+												class="info-tooltip"
+												data-tooltip="Partnership intent used for scoring this match (the goal aligned between you and this company)."
+											>
+												{match.matched_intent}
+												<span class="tooltip-icon">i</span>
+											</span>
 										</p>
 									</div>
 
@@ -314,7 +408,13 @@
 										<div
 											class="bg-gold-600/20 border-gold-600/40 text-gold-300 rounded-lg border px-3 py-1.5 text-sm font-bold"
 										>
-											{getScoreLabel(match.final_score)}
+											<span
+												class="info-tooltip"
+												data-tooltip="Overall match score on a 0-1 scale. Strong 0.75+; Good 0.60-0.74; Possible 0.45-0.59; Weak under 0.45."
+											>
+												{getScoreLabel(match.final_score)}
+												<span class="tooltip-icon">i</span>
+											</span>
 										</div>
 										<svg
 											class={`text-gold-400 h-5 w-5 transition-transform ${expandedMatch === match.company_id ? 'rotate-180' : ''}`}
@@ -341,7 +441,15 @@
 										<h4 class="mb-4 text-lg font-bold text-white">Why this match?</h4>
 										<div class="grid gap-3 sm:grid-cols-2">
 											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
-												<p class="text-gold-400 mb-2 text-xs font-semibold">AUDIENCE FIT</p>
+												<p class="text-gold-400 mb-2 text-xs font-semibold">
+													<span
+														class="info-tooltip"
+														data-tooltip="How compatible your audience segments are. Uses the same Strong/Good/Possible/Weak scale."
+													>
+														AUDIENCE FIT
+														<span class="tooltip-icon">i</span>
+													</span>
+												</p>
 												<p class="text-sm text-gray-300">Audience segment compatibility</p>
 												<div class="mt-3 text-lg font-bold text-white">
 													{getScoreLabel(match.r1_audience)}
@@ -349,19 +457,41 @@
 											</div>
 
 											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
-												<p class="text-gold-400 mb-2 text-xs font-semibold">COMPETITION</p>
+												<p class="text-gold-400 mb-2 text-xs font-semibold">
+													<span
+														class="info-tooltip"
+														data-tooltip="Whether this company directly competes with your core product or service."
+													>
+														COMPETITION
+														<span class="tooltip-icon">i</span>
+													</span>
+												</p>
 												<p class="text-sm text-gray-300">Direct product conflicts</p>
 												<div
 													class="mt-3 text-lg font-bold"
 													class:text-gold-300={match.r2_competition > 0}
 													class:text-red-400={match.r2_competition <= 0}
 												>
-													{getCompetitionLabel(match.r2_competition)}
+													<span
+														class="info-tooltip"
+														data-tooltip="Clear means no direct conflict (competition score above 0). High Risk means likely direct competition."
+													>
+														{getCompetitionLabel(match.r2_competition)}
+														<span class="tooltip-icon">i</span>
+													</span>
 												</div>
 											</div>
 
 											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
-												<p class="text-gold-400 mb-2 text-xs font-semibold">LIFECYCLE</p>
+												<p class="text-gold-400 mb-2 text-xs font-semibold">
+													<span
+														class="info-tooltip"
+														data-tooltip="How aligned your business stages are (early, growth, mature). Uses the same Strong/Good/Possible/Weak scale."
+													>
+														LIFECYCLE
+														<span class="tooltip-icon">i</span>
+													</span>
+												</p>
 												<p class="text-sm text-gray-300">Business stage compatibility</p>
 												<div class="mt-3 text-lg font-bold text-white">
 													{getScoreLabel(Math.max(match.r3_lifecycle, 0))}
@@ -369,7 +499,15 @@
 											</div>
 
 											<div class="border-gold-800/30 rounded-lg border bg-black/50 p-4">
-												<p class="text-gold-400 mb-2 text-xs font-semibold">USAGE CONTEXT</p>
+												<p class="text-gold-400 mb-2 text-xs font-semibold">
+													<span
+														class="info-tooltip"
+														data-tooltip="How well customers can use both products in the same workflow. Uses the same Strong/Good/Possible/Weak scale."
+													>
+														USAGE CONTEXT
+														<span class="tooltip-icon">i</span>
+													</span>
+												</p>
 												<p class="text-sm text-gray-300">How customers use both products</p>
 												<div class="mt-3 text-lg font-bold text-white">
 													{getScoreLabel(match.r4_usage)}
@@ -380,7 +518,15 @@
 
 									<!-- Audience Overlap Visual -->
 									<div>
-										<h4 class="mb-3 font-bold text-white">How much customer overlap?</h4>
+										<h4 class="mb-3 font-bold text-white">
+											<span
+												class="info-tooltip"
+												data-tooltip="Estimated share of your audience that overlaps with this company's audience."
+											>
+												How much customer overlap?
+												<span class="tooltip-icon">i</span>
+											</span>
+										</h4>
 										<div class="flex items-center gap-4">
 											<div class="flex-1">
 												<div
@@ -394,7 +540,13 @@
 											</div>
 											<div class="shrink-0 text-right">
 												<p class="text-gold-300 text-2xl font-bold">
-													~{(match.overlap_ratio * 100).toFixed(0)}%
+													<span
+														class="info-tooltip"
+														data-tooltip="Overlap estimate based on audience segment similarity."
+													>
+														~{(match.overlap_ratio * 100).toFixed(0)}%
+														<span class="tooltip-icon">i</span>
+													</span>
 												</p>
 												<p class="text-xs text-gray-500">estimated</p>
 											</div>
@@ -410,6 +562,8 @@
 											View Profile
 										</a>
 										<button
+											type="button"
+											onclick={() => handleReachOut(match)}
 											class="btn-hover-glow border-gold-700/40 text-gold-300 hover:border-gold-500 hover:text-gold-200 flex-1 rounded-lg border px-4 py-3 text-sm font-bold transition-all duration-300"
 										>
 											Reach Out
@@ -423,6 +577,14 @@
 			</div>
 		{/if}
 	</main>
+
+	<div
+		class={`toast ${toastVisible ? 'toast-visible' : ''} ${toastKind === 'success' ? 'toast-success' : 'toast-error'}`}
+		role="status"
+		aria-live="polite"
+	>
+		<div class="toast-inner">{toastMessage}</div>
+	</div>
 </div>
 
 <style>
@@ -445,5 +607,121 @@
 
 	.btn-hover-glow.from-gold-600:active {
 		transform: translateY(0);
+	}
+
+	.info-tooltip {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		cursor: help;
+	}
+
+	.info-tooltip::after {
+		content: attr(data-tooltip);
+		position: absolute;
+		left: 0;
+		bottom: calc(100% + 10px);
+		z-index: 50;
+		min-width: 160px;
+		max-width: 260px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		border: 1px solid rgba(212, 175, 55, 0.35);
+		background: rgba(10, 10, 10, 0.95);
+		color: #f2e7c4;
+		font-size: 12px;
+		line-height: 1.4;
+		opacity: 0;
+		transform: translateY(6px);
+		pointer-events: none;
+		box-shadow:
+			0 12px 30px rgba(0, 0, 0, 0.45),
+			0 0 0 1px rgba(212, 175, 55, 0.08) inset;
+		transition:
+			opacity 160ms ease,
+			transform 160ms ease;
+	}
+
+	.info-tooltip::before {
+		content: '';
+		position: absolute;
+		left: 14px;
+		bottom: calc(100% + 2px);
+		border-width: 6px;
+		border-style: solid;
+		border-color: rgba(10, 10, 10, 0.95) transparent transparent transparent;
+		filter: drop-shadow(0 -1px 0 rgba(212, 175, 55, 0.35));
+		opacity: 0;
+		transform: translateY(6px);
+		transition:
+			opacity 160ms ease,
+			transform 160ms ease;
+		pointer-events: none;
+	}
+
+	.info-tooltip:hover::after,
+	.info-tooltip:hover::before {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.tooltip-icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 14px;
+		height: 14px;
+		border-radius: 999px;
+		border: 1px solid currentColor;
+		font-size: 10px;
+		font-weight: 700;
+		line-height: 1;
+		color: currentColor;
+		background: rgba(255, 255, 255, 0.08);
+	}
+
+	.toast {
+		position: fixed;
+		left: 50%;
+		bottom: 24px;
+		z-index: 60;
+		transform: translate(-50%, 16px);
+		opacity: 0;
+		pointer-events: none;
+		transition:
+			opacity 220ms ease,
+			transform 220ms ease;
+	}
+
+	.toast-visible {
+		opacity: 1;
+		transform: translate(-50%, 0);
+		pointer-events: auto;
+	}
+
+	.toast-inner {
+		min-width: 240px;
+		max-width: 420px;
+		padding: 12px 16px;
+		border-radius: 12px;
+		border: 1px solid rgba(212, 175, 55, 0.5);
+		background: rgba(12, 12, 12, 0.96);
+		color: #f6e9c9;
+		font-size: 13px;
+		font-weight: 600;
+		box-shadow:
+			0 16px 38px rgba(0, 0, 0, 0.45),
+			0 0 0 1px rgba(212, 175, 55, 0.1) inset;
+		text-align: center;
+	}
+
+	.toast-error .toast-inner {
+		border-color: rgba(248, 113, 113, 0.6);
+		color: #fecaca;
+		background: rgba(30, 10, 10, 0.95);
+		box-shadow:
+			0 16px 38px rgba(0, 0, 0, 0.45),
+			0 0 0 1px rgba(248, 113, 113, 0.1) inset;
 	}
 </style>

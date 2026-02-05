@@ -6,6 +6,9 @@ export interface MatchResult {
 	/** Unique identifier of the matched company */
 	company_id: string;
 
+	/** Signup email from auth.users for the matched company */
+	company_email: string | null;
+
 	/** Final composite score (0-1) */
 	final_score: number;
 
